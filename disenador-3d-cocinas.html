@@ -1913,7 +1913,22 @@ function initThree(){
   applyEnvMap();
   onResize3D();
 }
-function camDist(){ return (cfg.island ? 15.5 : 12.5) / cam.zoom; }
+function camDist(){
+  var base = cfg.island ? 15.5 : 12.5;
+  /* v3.13 · distancia de encaje: la cámara se abre lo necesario para que la
+     cocina COMPLETA quepa a lo ancho según su largo y el aspecto del visor
+     (en 14/16 ft los extremos quedaban fuera de cuadro). */
+  var L = Math.max(cfg.sizeFt || 0, cfg.island ? (cfg.islandFt || 0) : 0);
+  if (camera && L > 0){
+    var hTan = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+    if (hTan > 0.05){
+      var fit = (L / 2 + 1.4) / hTan;
+      if (cfg.island) fit *= 1.06;
+      base = Math.max(base, Math.min(fit, 32));
+    }
+  }
+  return base / cam.zoom;
+}
 function drawFrame(){
   if (!scene || !camera) return;
   var az = cam.yaw, el = cam.pitch, d = camDist();
@@ -2941,6 +2956,10 @@ applyLang();
 wire();
 /* (la precarga de texturas se movió ARRIBA, antes de las rejillas,
    y va por la cola escalonada — v12.1) */
+/* v3.13 · VERSIÓN MÓVIL (≤900px): abre PRECONFIGURADA con la cocina de 6 ft
+   ya armada en la vista 3D (pedido de Legra 2026-11-25). En escritorio se
+   mantiene abrir sin tamaño elegido. */
+if (window.innerWidth <= 900 && !cfg.sizeFt) setSize(6);
 syncUI();
 render();
 
