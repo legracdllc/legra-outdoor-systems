@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel v3.2 — Centro de Gestión · Legra's Outdoor Systems</title>
+<title>Panel v3.3 — Centro de Gestión · Legra's Outdoor Systems</title>
 <style>
 :root{--green:#062d23;--green2:#0c4a37;--accent:#0b6e3c;--gold:#d7ac59;--cream:#f7f5ee;--ink:#15251f;--muted:#62736a;--line:#dde3da;--red:#b3382e;--amber:#b97d16}
 *{box-sizing:border-box}
@@ -200,7 +200,7 @@ tr:nth-child(even) td{background:#f4f6f1}
         <button type="button" class="sideBtn" data-view="customers">👥 Customers</button>
         <button type="button" class="sideBtn" data-view="workorders">🛠️ Work Orders <span class="cnt" id="cntWO"></span></button>
         <button type="button" class="sideBtn adminOnly" data-view="inventario">📦 Inventario</button>
-        <button type="button" class="sideBtn adminOnly" data-view="calculadoras">🧮 Calculadoras</button>
+        <button type="button" class="sideBtn adminOnly" data-view="disenadoras">🎨 3D Diseñadoras</button>
       </nav>
       <div class="sidebarBottom">
         <button type="button" class="sideBtn gestion adminOnly" data-view="gestion">&#9881;&#65039; Gestión del Website</button>
@@ -402,6 +402,34 @@ tr:nth-child(even) td{background:#f4f6f1}
       <section class="view hide" id="view-inventario">
         <h2>Inventario</h2>
         <p class="muted">Todo lo que usa el negocio, por categoría, con su cantidad a mano (on hand) y su mínimo. Al <b>EJECUTAR</b> un proyecto (botón en su file, o al pasarlo a Producción), los materiales de sus work orders se descuentan solos de aquí; lo que no alcance queda marcado <b>comprar</b> en la work order.</p>
+        <div class="card adminOnly" style="margin-top:18px">
+          <h3 style="margin-top:0">📋 Listas de precios de materiales</h3>
+          <p class="muted">Las listas de precios de la compañía, aquí mismo en Inventario: elige una en el menú desplegable y se abre debajo, sin salir del panel.</p>
+          <div><label>Lista de precios</label>
+            <select id="lpSelect" style="max-width:440px">
+              <option value="">— Elegir una lista —</option>
+              <option value="buscador">📋 Lista de precios 2026 — con buscador</option>
+              <option value="sheets">📊 Listas de precios — Excel / Google Sheets</option>
+            </select>
+          </div>
+          <div id="lp-buscador" class="hide" style="margin-top:14px">
+            <p class="muted">Busca por código o palabra y cambia el nivel de precio (Regular / 25% / 35%). Precios Dakeeta corregidos: panel WPC exterior 8.5in × 9.5ft = $23.75 y 8.5in × 12ft = $30.00, ya con el 25%.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <a class="btn small" href="https://legra-outdoor-systems.com/lista-materiales-2026.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
+              <a class="btn small" href="https://drive.google.com/file/d/1VIIrz5_dM8PBxLp2Thz_f5qDmGaDc8M6/view" target="_blank" rel="noopener">Copia en Drive ↗</a>
+            </div>
+            <iframe data-src="https://legra-outdoor-systems.com/lista-materiales-2026.html" style="width:100%;height:640px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Lista de precios de materiales 2026"></iframe>
+          </div>
+          <div id="lp-sheets" class="hide" style="margin-top:14px">
+            <p class="muted">El archivo completo: Venus 1, Dakeeta, piedras TT (slabs, cuarzo, granito, mármol), gabinetes, 37 Aluminum y DuraFence Cypress. Se edita aquí mismo o en Google Sheets; el Excel original queda para descargar.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <a class="btn small" href="https://docs.google.com/spreadsheets/d/1eR83IdPjdilG6_gH5h7jQIasJD8sRVa6C2a-e15kiC4/edit" target="_blank" rel="noopener">Abrir / editar en Google Sheets ↗</a>
+              <a class="btn small" href="https://drive.google.com/uc?export=download&id=1pOS3yDNylCAYPBSCm_jK7nfyBACm7BFg">⬇ Descargar el Excel (.xlsx)</a>
+              <a class="btn small" href="https://drive.google.com/drive/folders/1vq5mC25H6QLH4XG63QUeibWt4kxuc3U7" target="_blank" rel="noopener">Carpeta en Drive (SERVERS) ↗</a>
+            </div>
+            <iframe data-src="https://docs.google.com/spreadsheets/d/1eR83IdPjdilG6_gH5h7jQIasJD8sRVa6C2a-e15kiC4/edit?usp=sharing" style="width:100%;height:640px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Listas de precios en Google Sheets"></iframe>
+          </div>
+        </div>
         <div class="toolbar adminOnly"><button type="button" class="btn small" id="ivSeedBtn">⚙ Crear catálogo completo (todo en cero)</button><span id="ivSeedMsg" class="msg"></span></div>
         <div class="tableWrap"><table id="tableInventario"></table></div>
         <div class="card adminOnly" style="margin-top:18px">
@@ -419,28 +447,42 @@ tr:nth-child(even) td{background:#f4f6f1}
         </div>
       </section>
 
-      <!-- CALCULADORAS DE MATERIALES (v3.2) -->
-      <section class="view hide" id="view-calculadoras">
-        <h2>🧮 Calculadoras de materiales</h2>
-        <p class="muted">Las listas de precios de materiales de la compañía, para usarlas sin salir del panel: la lista 2026 con buscador y la hoja de cálculo completa (piedras, gabinetes, paneles y aluminio) editable en Google Sheets.</p>
+      <!-- 3D DISEÑADORAS (v3.3) -->
+      <section class="view hide" id="view-disenadoras">
+        <h2>🎨 3D Diseñadoras</h2>
+        <p class="muted">Las tres diseñadoras 3D de la compañía — cocinas exteriores, cercas y pérgolas — para usarlas sin salir del panel: ábrelas aquí mismo o en pestaña nueva.</p>
         <div class="card">
-          <h3 style="margin-top:0">📋 Lista de precios 2026 — con buscador</h3>
-          <p class="muted">Busca por código o palabra y cambia el nivel de precio (Regular / 25% / 35%). Precios Dakeeta corregidos: panel WPC exterior 8.5in × 9.5ft = $23.75 y 8.5in × 12ft = $30.00, ya con el 25%.</p>
+          <h3 style="margin-top:0">🍳 Diseñadora 3D de Cocinas</h3>
+          <p class="muted">La diseñadora 3D de cocinas exteriores: largo, tipo, equipos, storages, piedra y color de paneles, con el estimado en vivo.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <a class="btn small" href="https://legra-outdoor-systems.com/lista-materiales-2026.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
-            <a class="btn small" href="https://drive.google.com/file/d/1VIIrz5_dM8PBxLp2Thz_f5qDmGaDc8M6/view" target="_blank" rel="noopener">Copia en Drive ↗</a>
+            <a class="btn small" href="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
+            <button type="button" class="btn small d3toggle" data-box="d3-cocinas">Ver aquí ▾</button>
           </div>
-          <iframe src="https://legra-outdoor-systems.com/lista-materiales-2026.html" style="width:100%;height:640px;border:1px solid #ddd;border-radius:10px;background:#fff" loading="lazy" title="Lista de precios de materiales 2026"></iframe>
+          <div id="d3-cocinas" class="hide">
+            <iframe data-src="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Diseñadora 3D de Cocinas"></iframe>
+          </div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">📊 Listas de precios — Excel / Google Sheets</h3>
-          <p class="muted">El archivo completo: Venus 1, Dakeeta, piedras TT (slabs, cuarzo, granito, mármol), gabinetes, 37 Aluminum y DuraFence Cypress. Se edita aquí mismo o en Google Sheets; el Excel original queda para descargar.</p>
+          <h3 style="margin-top:0">🧱 Diseñadora 3D de Cercas</h3>
+          <p class="muted">La diseñadora 3D de cercas: dibuja los tramos sobre la casa, con esquinas, portones, alturas y materiales (madera, metal y DuraFence), con la calculadora en tiempo real.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <a class="btn small" href="https://docs.google.com/spreadsheets/d/1eR83IdPjdilG6_gH5h7jQIasJD8sRVa6C2a-e15kiC4/edit" target="_blank" rel="noopener">Abrir / editar en Google Sheets ↗</a>
-            <a class="btn small" href="https://drive.google.com/uc?export=download&id=1pOS3yDNylCAYPBSCm_jK7nfyBACm7BFg">⬇ Descargar el Excel (.xlsx)</a>
-            <a class="btn small" href="https://drive.google.com/drive/folders/1vq5mC25H6QLH4XG63QUeibWt4kxuc3U7" target="_blank" rel="noopener">Carpeta en Drive (SERVERS) ↗</a>
+            <a class="btn small" href="https://legra-outdoor-systems.com/disenador-3d-cercas.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
+            <button type="button" class="btn small d3toggle" data-box="d3-cercas">Ver aquí ▾</button>
           </div>
-          <iframe src="https://docs.google.com/spreadsheets/d/1eR83IdPjdilG6_gH5h7jQIasJD8sRVa6C2a-e15kiC4/edit?usp=sharing" style="width:100%;height:640px;border:1px solid #ddd;border-radius:10px;background:#fff" loading="lazy" title="Listas de precios en Google Sheets"></iframe>
+          <div id="d3-cercas" class="hide">
+            <iframe data-src="https://legra-outdoor-systems.com/disenador-3d-cercas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Diseñadora 3D de Cercas"></iframe>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">🌿 Diseñadora 3D de Pérgolas</h3>
+          <p class="muted">La diseñadora 3D de pérgolas: arma la pérgola por clics, con medidas y techo, y su estimado en vivo.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <a class="btn small" href="https://legra-outdoor-systems.com/disenador-3d-pergolas.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
+            <button type="button" class="btn small d3toggle" data-box="d3-pergolas">Ver aquí ▾</button>
+          </div>
+          <div id="d3-pergolas" class="hide">
+            <iframe data-src="https://legra-outdoor-systems.com/disenador-3d-pergolas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Diseñadora 3D de Pérgolas"></iframe>
+          </div>
         </div>
       </section>
 
@@ -1955,6 +1997,34 @@ $("ivSeedBtn").addEventListener("click", function(){
       }).catch(function(){});
     }
   } catch (e) {}
+})();
+</script>
+<script>
+/* ---------- v3.3: listas de precios en Inventario + 3D Diseñadoras ---------- */
+(function(){
+  function lazyShow(box){
+    var f = box.querySelector('iframe');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', f.getAttribute('data-src'));
+  }
+  var sel = document.getElementById('lpSelect');
+  if (sel) sel.addEventListener('change', function(){
+    ['buscador','sheets'].forEach(function(k){
+      var box = document.getElementById('lp-' + k);
+      if (!box) return;
+      var on = sel.value === k;
+      box.classList.toggle('hide', !on);
+      if (on) lazyShow(box);
+    });
+  });
+  document.querySelectorAll('.d3toggle').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = document.getElementById(btn.getAttribute('data-box'));
+      if (!box) return;
+      var on = box.classList.toggle('hide') === false;
+      if (on) lazyShow(box);
+      btn.textContent = on ? 'Ocultar ▴' : 'Ver aquí ▾';
+    });
+  });
 })();
 </script>
 </body>
