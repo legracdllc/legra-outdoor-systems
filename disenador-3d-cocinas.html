@@ -504,7 +504,6 @@ body[data-step="5"] .stonepreview,body[data-step="6"] .stonepreview{display:bloc
       <hr>
       <div class="total"><span data-i18n="selTotalL">Total</span><b id="selTotal">$0.00</b></div>
       <div class="row"><span data-i18n="selDepL">Anticipo 50%</span><span id="selDep">$0.00</span></div>
-      <div class="row" id="selVendRow" style="display:none"><span>💼 Tu ganancia · markup <span id="selVendPct">0</span>%</span><b id="selVendGain">$0.00</b></div>
       <p class="note" data-i18n="selNote">Muestra — el precio final se calcula en la calculadora.</p>
     </section>
 </details>
@@ -2290,30 +2289,7 @@ function qtyForSize(ft){
 }
 /* v24 · REGLA DE LEGRA (2026-11-13): más de 8 ft lleva 2 countertops */
 function countertopQty(){ return cfg.sizeFt > 8 ? 2 : 1; }
-/* ===== v3.15 · MODO VENDEDOR (portal de Sales Associates) =====
-   El panel abre esta diseñadora con ?markup=<0-100>&vendedor=<nombre>.
-   calcEstimate() devuelve el precio FINAL (base + markup) para que
-   totales, anticipo y los 3 documentos salgan como en la versión de
-   clientes; la ganancia del vendedor es la diferencia. */
-var VEND = (function(){
-  try {
-    var qs = new URLSearchParams(location.search);
-    var mk = Math.max(0, Math.min(100, Math.round(Number(qs.get('markup') || 0))));
-    var vd = String(qs.get('vendedor') || '').trim();
-    var emb = /[?&]embed=1/.test(location.search);
-    return { markup: mk, vendedor: vd, activo: mk > 0 && !!vd && !emb };
-  } catch (e) { return { markup: 0, vendedor: '', activo: false }; }
-})();
 function calcEstimate(){
-  var base = calcEstimateBase();
-  if (VEND.activo && base > 0) return Math.round(base * (1 + VEND.markup / 100) * 100) / 100;
-  return base;
-}
-function vendGanancia(){
-  if (!VEND.activo) return 0;
-  return Math.round((calcEstimate() - calcEstimateBase()) * 100) / 100;
-}
-function calcEstimateBase(){
   if (!PRICES) return 0;
   if (!cfg.sizeFt) return 0;   /* v23 · sin tamaño elegido no hay estimado: $0.00 al abrir */
   var P = PRICES, q = qtyForSize(cfg.sizeFt), mov = (cfg.type === 'movil');
@@ -2378,13 +2354,6 @@ function updateSelbox(){
   var eT = $('selTotal'); if (eT) eT.textContent = estTxt;
   var eS = $('selTotalStrip'); if (eS) eS.textContent = estTxt;
   var eD = $('selDep'); if (eD) eD.textContent = depTxt;
-  var vR = $('selVendRow');
-  if (vR && VEND.activo) {
-    vR.style.display = '';
-    $('selVendPct').textContent = VEND.markup;
-    $('selVendGain').textContent = fmtMoney(vendGanancia());
-    var bc = $('btnCta'); if (bc) bc.textContent = DL('📨 REGISTRAR ESTIMADO', '📨 REGISTER ESTIMATE');
-  }
 }
 
 /* ================================================================
@@ -2699,8 +2668,7 @@ function docDetailedHTML(){
   h += '<table class="lines" style="margin-top:8px">'
     + '<tr><td>Subtotal</td><td class="n">' + fmtMoney(C.subtotal) + '</td></tr>'
     + '<tr><td>' + DL('Logística ', 'Logistics ') + PRICES.logisticsPct + '%</td><td class="n">' + fmtMoney(C.logistics) + '</td></tr>'
-    + (VEND.activo ? '<tr><td>' + DL('Markup del vendedor (', 'Seller markup (') + VEND.markup + '%) — ' + esc(VEND.vendedor) + '</td><td class="n">' + fmtMoney(vendGanancia()) + '</td></tr>' : '')
-    + '<tr class="tot"><td>' + DL('TOTAL (= estimado del diseñador)', 'TOTAL (= designer estimate)') + '</td><td class="n">' + fmtMoney(VEND.activo ? calcEstimate() : C.total) + '</td></tr></table>';
+    + '<tr class="tot"><td>' + DL('TOTAL (= estimado del diseñador)', 'TOTAL (= designer estimate)') + '</td><td class="n">' + fmtMoney(C.total) + '</td></tr></table>';
   h += linesTable(C.lines.filter(function(x){ return x.po; }), DL('Órdenes de compra', 'Purchase orders'));
   return h + docFoot();
 }
@@ -2900,10 +2868,7 @@ function wire(){
   });
   $('btnPrev').onclick = function(){ if (cfg.step > 1) goToStep(cfg.step - 1); };
   $('btnNext').onclick = function(){ if (cfg.step < 6) goToStep(cfg.step + 1); };
-  $('btnCta').onclick  = function(){
-    if (VEND.activo) { vendOpenReg(); return; }
-    toast(T('ctaToast'));
-  };
+  $('btnCta').onclick  = function(){ toast(T('ctaToast')); };
   $('btnDocClient').onclick = function(){ openDoc('client'); };
   $('btnDocWO').onclick = function(){ openDoc('wo'); };
   $('btnDocDet').onclick = function(){ openDoc('det'); };
@@ -3038,80 +3003,44 @@ render();
   }, true);
 })();
 </script>
-<div id="vendReg" style="display:none;position:fixed;inset:0;background:rgba(3,20,14,.62);z-index:9999;align-items:center;justify-content:center;padding:14px">
-  <div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:20px;color:#1c2420;max-height:92vh;overflow:auto">
-    <h3 style="margin:0 0 2px;font-size:18px">📨 Registrar estimado</h3>
-    <p id="vendRegSum" style="margin:0 0 12px;color:#5a6a61;font-size:13px"></p>
-    <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">Nombre del cliente *</label>
-    <input id="vrNombre" style="width:100%;padding:10px;border:1px solid #cfd8d2;border-radius:8px" placeholder="Ej.: María González">
-    <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">Teléfono *</label>
-    <input id="vrTelefono" style="width:100%;padding:10px;border:1px solid #cfd8d2;border-radius:8px" placeholder="Ej.: 713-555-1234">
-    <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">Email</label>
-    <input id="vrEmail" style="width:100%;padding:10px;border:1px solid #cfd8d2;border-radius:8px" placeholder="cliente@email.com">
-    <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">Dirección</label>
-    <input id="vrDireccion" style="width:100%;padding:10px;border:1px solid #cfd8d2;border-radius:8px" placeholder="Calle, ciudad, TX ZIP">
-    <div id="vrMsg" style="margin-top:10px;font-size:13px"></div>
-    <div style="display:flex;gap:8px;margin-top:14px">
-      <button type="button" id="vrSend" style="flex:1;background:#0a2e23;color:#fff;border:0;border-radius:9px;padding:12px;font-weight:800;cursor:pointer">Enviar y registrar</button>
-      <button type="button" id="vrCancel" style="background:#e6e9e3;color:#1c2420;border:0;border-radius:9px;padding:12px 16px;font-weight:700;cursor:pointer">Cancelar</button>
-    </div>
-    <p style="margin:12px 0 0;color:#5a6a61;font-size:12px">El estimado queda en tu portal con tu ganancia registrada, y los 3 documentos de arriba quedan listos para imprimir o guardar como PDF.</p>
-  </div>
-</div>
 <script>
-/* ===== v3.15 · registro del estimado del vendedor ===== */
-var VEND_RECEPTOR = "https://script.google.com/macros/s/AKfycbyfhzsyBcVwpVwXV0t9UfQIexUHCQKr_zMooFHzPofVZgV5usLDXZ77H4R5Sf7wytW0/exec";
-var vendSending = false;
-function vendOpenReg(){
-  if (!cfg.sizeFt) { toast(DL('Primero elige el tamaño de la cocina (paso 2).', 'Choose the kitchen size first (step 2).')); return; }
-  var fin = calcEstimate(), gan = vendGanancia();
-  document.getElementById('vendRegSum').textContent =
-    DL('Vendedor: ', 'Seller: ') + VEND.vendedor + ' · ' +
-    DL('Total para el cliente: ', 'Client total: ') + fmtMoney(fin) + ' · ' +
-    DL('Tu ganancia: ', 'Your profit: ') + fmtMoney(gan) + ' (markup ' + VEND.markup + '%)';
-  document.getElementById('vrMsg').textContent = '';
-  document.getElementById('vendReg').style.display = 'flex';
-}
-function vendCloseReg(){ document.getElementById('vendReg').style.display = 'none'; }
-function vendSendReg(){
-  if (vendSending) return;
-  var nombre = document.getElementById('vrNombre').value.trim();
-  var tel = document.getElementById('vrTelefono').value.trim();
-  var email = document.getElementById('vrEmail').value.trim();
-  var dir = document.getElementById('vrDireccion').value.trim();
-  var msg = document.getElementById('vrMsg');
-  if (!nombre || !tel) { msg.style.color = '#a33'; msg.textContent = DL('Pon el nombre y el teléfono del cliente.', 'Enter the client name and phone.'); return; }
-  vendSending = true;
-  var base = Math.round(calcEstimateBase() * 100) / 100;
-  var fin = Math.round(calcEstimate() * 100) / 100;
-  var amt = Math.round((fin - base) * 100) / 100;
-  var obj = { f: fin, b: base, x: VEND.markup, d: 'disenador3d', t: Date.now() };
-  var code = 'LOS1-' + btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  var sel = docSel();
-  var specs = [ sel.type + ' · ' + sel.sizeFt + ' ft', DL('Alto estándar: ', 'Standard height: ') + '35.5 in',
-    sel.island ? (DL('Isla ', 'Island ') + sel.islandFt + ' ft · ' + sel.islandStone) : DL('Sin isla', 'No island'),
-    DL('Piedra: ', 'Stone: ') + sel.stone, DL('Panel: ', 'Panel: ') + sel.panel, 'Backsplash: ' + sel.backsplash,
-    DL('Equipos: ', 'Equipment: ') + document.getElementById('selEquip').textContent,
-    DL('Almacenamiento: ', 'Storage: ') + document.getElementById('selStorage').textContent ].join('\n');
-  var payload = { type: 'quote', origin: 'Vendedor', collection: 'Cocinas', code: code,
-    seller: VEND.vendedor, client: nombre, phone: tel, email: email, address: dir,
-    specs: specs, total: fin, financing: '', message: '', pdfs: {},
-    markupPct: VEND.markup, markupAmt: amt };
-  fetch(VEND_RECEPTOR, { method: 'POST', mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload)
-  }).then(function(){
-    vendSending = false;
-    vendCloseReg();
-    toast(DL('✅ Estimado registrado. Tu ganancia de ', '✅ Estimate registered. Your profit of ') + fmtMoney(amt) + DL(' ya quedó en tu portal.', ' is now in your portal.'));
-  }).catch(function(){
-    vendSending = false;
-    msg.style.color = '#a33';
-    msg.textContent = DL('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.', 'Could not send. Check your connection and try again.');
+/* ===== MODO VISTA (espejo 3D de la calculadora del cliente) ===== */
+(function(){
+  if (!/[?&]view=1/.test(location.search)) return;
+  document.documentElement.classList.add('viewmode');
+  var st = document.createElement('style');
+  st.textContent = '.optpanel{display:none!important}#docBar{display:none!important}.selbar{display:none!important}'
+    + 'html.viewmode body{height:100%!important;overflow:hidden!important}'
+    + 'html.viewmode .workspace{height:100%!important;overflow:hidden!important}'
+    + 'html.viewmode .viewer{flex:1 1 auto!important;min-height:0!important}';
+  document.head.appendChild(st);
+  function apply(c){
+    if (!c) return;
+    try {
+      if (c.type) cfg.type = c.type;
+      if (typeof c.sizeFt === 'number') cfg.sizeFt = c.sizeFt;
+      if (typeof c.panel === 'number') cfg.panel = c.panel;
+      if (c.stone) cfg.stone = c.stone;
+      if (c.islandStone) cfg.islandStone = c.islandStone;
+      if (typeof c.backsplash === 'number') cfg.backsplash = c.backsplash;
+      if (typeof c.island === 'boolean') cfg.island = c.island;
+      if (typeof c.islandFt === 'number') cfg.islandFt = c.islandFt;
+      if (Array.isArray(c.storages)) cfg.storages = c.storages;
+      if (c.equip) { for (var k in c.equip) { if (cfg.equip[k]) { for (var p in c.equip[k]) cfg.equip[k][p] = c.equip[k][p]; } } }
+      if (c.models) { for (var m in c.models) { if (m in cfg.models) cfg.models[m] = c.models[m]; } }
+      syncUI();
+      render();
+    } catch (e) {}
+  }
+  window.addEventListener('message', function(e){
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === 'legra-view') apply(e.data.cfg);
   });
-}
-document.getElementById('vrCancel').addEventListener('click', vendCloseReg);
-document.getElementById('vrSend').addEventListener('click', vendSendReg);
-document.getElementById('vendReg').addEventListener('click', function(e){ if (e.target === this) vendCloseReg(); });
+  window.addEventListener('load', function(){
+    try { parent.postMessage({ type: 'legra-view-ready' }, location.origin); } catch (e) {}
+  });
+})();
 </script>
+
 </body>
 </html>
