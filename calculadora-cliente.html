@@ -1479,7 +1479,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function capFt(){ if (state.ksize === "custom"){ var f = parseFloat((el("ksize-ft") || {}).value); return isFinite(f) ? f : 0; } var p = parseFloat(state.ksize || ""); return isFinite(p) ? p : 0; }
       function capBig(){ var ft = capFt(); return !(ft > 0) || ft >= 8; }
       function topMax(){ return capBig() ? 3 : 2; }
-      function slotMax(){ return capBig() ? 3 : 2; }
+      function slotMax(){ var ft = capFt(); if (!(ft > 0)) return 2; return Math.max(1, Math.round(ft / 2) - 1); }
       function topCount(){ var n = 0; TOP_IDS.forEach(function (id) { if (EQON[id]) n++; }); return n; }
       function slotCount(){ var n = parseInt(state.nstorage || "0", 10) || 0; if (EQON.fridge) n++; return n; }
       function capAlert(kind){
@@ -1585,7 +1585,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               if (want + (EQON.fridge ? 1 : 0) > slotMax()){ e.stopPropagation(); e.preventDefault(); capAlert("slot"); }
             } else {
               var ft = v === "custom" ? (parseFloat((el("ksize-ft") || {}).value) || 0) : parseFloat(v);
-              var mx = (!(ft > 0) || ft >= 8) ? 3 : 2;
+              var mx = (!(ft > 0)) ? 2 : Math.max(1, Math.round(ft / 2) - 1);
               if (topCount() > mx || slotCount() > mx){ e.stopPropagation(); e.preventDefault(); capAlertSize(); }
             }
           }, true);
@@ -1593,7 +1593,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var kf = el("ksize-ft");
         if (kf) kf.addEventListener("change", function () {
           var ft = parseFloat(kf.value);
-          var mx = (!(ft > 0) || ft >= 8) ? 3 : 2;
+          var mx = (!(ft > 0)) ? 2 : Math.max(1, Math.round(ft / 2) - 1);
           if (topCount() > mx || slotCount() > mx){ kf.value = window.__capLastFt || ""; capAlertSize(); }
           else window.__capLastFt = kf.value;
         });
@@ -1676,7 +1676,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             el("eqon_" + r.id).addEventListener("change", function(){
               // v32: capacidad — equipos de arriba y espacios storage+refrigerador.
               if (this.checked && TOP_IDS.indexOf(r.id) >= 0 && topCount() >= topMax()){ this.checked = false; capAlert("top"); return; }
-              if (this.checked && r.id === "fridge" && slotCount() >= slotMax()){ this.checked = false; capAlert("slot"); return; }
+              /* v4.0: el refrigerador no se rechaza al máximo de storages; el aviso en página pide eliminar un storage. */
               EQON[r.id] = this.checked;
               d.style.display = this.checked ? "" : "none";
               if (this.checked) autoQty1(r.id);
@@ -4263,13 +4263,8 @@ function __qWrap(name) {
   }
   var advTimer = null;
   function checkAdvance(fs) {
-    clearTimeout(advTimer);
-    advTimer = setTimeout(function () {
-      if (!isOpen(fs) || !secComplete(fs)) return;
-      var list = sections(), i = list.indexOf(fs);
-      closeSec(fs);
-      if (i >= 0 && i < list.length - 1) openSec(list[i + 1], true);
-    }, 450);
+    /* v4.0: SIN avance automático — la sección se queda abierta y el
+       cliente avanza con el botón «Next» de cada sección. */
   }
   kitchenForm.addEventListener("click", function (e) {
     var fs = e.target.closest ? e.target.closest("fieldset") : null;
@@ -4401,5 +4396,259 @@ img[data-cat="cat-tipos"],img[data-cat="cat-almacenamiento"],#panel-photo,img[da
 
  <style>.homeBtn{position:fixed;top:10px;left:10px;z-index:99999;background:#062d23;color:#d7ac59;border:1.5px solid #d7ac59;border-radius:999px;padding:9px 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}@media print{.homeBtn{display:none!important}}</style>
 <a class="homeBtn" href="https://legra-outdoor-systems.com/">&#8592; Volver al inicio</a>
+<script>
+/* ===== v4.0: Next por sección · límite de storages · avisos del refrigerador · vista 3D a la izquierda ===== */
+(function () {
+  "use strict";
+  function el(id) { return document.getElementById(id); }
+  function langEn() { var b = el("lang-en"); return !!(b && b.classList.contains("active")); }
+  function T(es, en) { return langEn() ? en : es; }
+  var kitchenForm = el("kitchen-form");
+  if (!kitchenForm) return;
+
+  /* ---------- secciones del Step 2 (mismo criterio que la v3.6) ---------- */
+  function sections() {
+    return Array.prototype.filter.call(kitchenForm.querySelectorAll(":scope > fieldset"), function (fs) {
+      return fs.style.display !== "none" && !!(fs.querySelector(":scope > .acc-body"));
+    });
+  }
+  function bodyOf(fs) { return fs.querySelector(":scope > .acc-body"); }
+  function setCatalogs(fs, open) {
+    fs.querySelectorAll("details.catdet, details.stone-charts").forEach(function (d) { d.open = open; });
+  }
+  function closeSec(fs) {
+    var b = bodyOf(fs); if (!b) return;
+    b.hidden = true; fs.classList.remove("open"); setCatalogs(fs, false);
+  }
+  function openSec(fs, scroll) {
+    sections().forEach(function (o) { if (o !== fs) closeSec(o); });
+    var b = bodyOf(fs); if (!b) return;
+    b.hidden = false; fs.classList.add("open"); setCatalogs(fs, true);
+    if (scroll) { try { fs.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+  }
+
+  /* ---------- botón Next en cada sección ---------- */
+  sections().forEach(function (fs) {
+    var b = bodyOf(fs); if (!b) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "v40-next";
+    btn.textContent = "Next ▸";
+    btn.addEventListener("click", function () {
+      var list = sections(), i = list.indexOf(fs);
+      closeSec(fs);
+      if (i >= 0 && i < list.length - 1) openSec(list[i + 1], true);
+      else {
+        var res = document.querySelector('section.card[aria-label="results"]');
+        if (res) { try { res.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+      }
+    });
+    b.appendChild(btn);
+  });
+
+  /* ---------- el seg de storages llega hasta 7 ---------- */
+  var stoSeg = document.querySelector('.seg[data-group="nstorage"]');
+  if (stoSeg) {
+    [4, 5, 6, 7].forEach(function (n) {
+      if (stoSeg.querySelector('button[data-value="' + n + '"]')) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-value", String(n));
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = n + " storage";
+      stoSeg.appendChild(btn);
+    });
+  }
+
+  /* ---------- avisos (storage / equipos / step 3) ---------- */
+  function mkWarn(anchorEl) {
+    if (!anchorEl) return null;
+    var d = document.createElement("div");
+    d.className = "v40-warn";
+    anchorEl.insertBefore(d, anchorEl.firstChild);
+    return d;
+  }
+  var stoFs = null, eqFs = null;
+  sections().forEach(function (fs) {
+    if (fs.querySelector("#storage-selects")) stoFs = fs;
+    if (fs.querySelector("#rows-equip")) eqFs = fs;
+  });
+  var warnSto = mkWarn(stoFs ? bodyOf(stoFs) : null);
+  var warnEq = mkWarn(eqFs ? bodyOf(eqFs) : null);
+  var resSec = document.querySelector('section.card[aria-label="results"]');
+  var warnRes = mkWarn(resSec);
+  function setWarn(elm, msgs) {
+    if (!elm) return;
+    if (msgs.length) { elm.innerHTML = msgs.join("<br>"); elm.classList.add("on"); }
+    else { elm.innerHTML = ""; elm.classList.remove("on"); }
+  }
+
+  /* ---------- reglas de storages y refrigerador ---------- */
+  function sizeFt() {
+    var b = document.querySelector('.seg[data-group="ksize"] button.active');
+    if (!b) return 0;
+    var v = b.getAttribute("data-value");
+    if (v === "custom") { var f = el("ksize-ft"); return f ? (parseFloat(f.value) || 0) : 0; }
+    return parseFloat(v) || 0;
+  }
+  function maxSto(ft) {
+    if (!ft || ft < 4) return null;
+    return Math.max(1, Math.round(ft / 2) - 1);
+  }
+  function nsto() {
+    var b = document.querySelector('.seg[data-group="nstorage"] button.active');
+    return b ? (parseInt(b.getAttribute("data-value"), 10) || 0) : 0;
+  }
+  function isOn(id) { var c = el(id); return !!(c && c.checked); }
+  function val(id) { var s = el(id); return s ? String(s.value) : ""; }
+
+  function validate() {
+    var ft = sizeFt(), mx = maxSto(ft), n = nsto(), fr = isOn("eqon_fridge");
+    var wSto = [], wEq = [];
+    if (mx != null && n > mx) {
+      var btn = stoSeg ? stoSeg.querySelector('button[data-value="' + mx + '"]') : null;
+      if (btn) { btn.click(); n = mx; }
+      wSto.push(T("⚠️ Una cocina de " + ft + " ft permite hasta " + mx + " storages. Ajusté el número al máximo.",
+                  "⚠️ A " + ft + " ft kitchen allows up to " + mx + " storages. I set the number to the maximum."));
+    } else if (mx != null && fr && n + 1 > mx) {
+      var mFr = T("⚠️ El refrigerador ocupa el espacio de un storage: tienes que eliminar un storage.",
+                  "⚠️ The refrigerator takes the space of one storage: you have to remove one storage.");
+      wSto.push(mFr); wEq.push(mFr);
+    }
+    if (fr) {
+      var pf = val("pos_fridge");
+      if (pf && isOn("eqon_sink") && pf === val("pos_sink"))
+        wEq.push(T("⚠️ No puedes poner un refrigerador debajo del sink.",
+                   "⚠️ You cannot place a refrigerator under the sink."));
+      if (pf && isOn("eqon_grill") && pf === val("pos_grill"))
+        wEq.push(T("⚠️ No puedes poner un refrigerador debajo del barbecue.",
+                   "⚠️ You cannot place a refrigerator under the barbecue."));
+    }
+    setWarn(warnSto, wSto);
+    setWarn(warnEq, wEq);
+    setWarn(warnRes, wSto.concat(wEq));
+  }
+  var valTimer = null;
+  function scheduleValidate() { clearTimeout(valTimer); valTimer = setTimeout(validate, 550); }
+  kitchenForm.addEventListener("click", scheduleValidate);
+  kitchenForm.addEventListener("change", scheduleValidate);
+  ["lang-es", "lang-en"].forEach(function (id) {
+    var b = el(id); if (b) b.addEventListener("click", function () { setTimeout(validate, 80); });
+  });
+
+  /* ---------- vista 3D a la izquierda (solo mirar) ---------- */
+  var clientSec = document.querySelector('section.card[aria-label="client"]');
+  var kitchenSec = kitchenForm.closest ? kitchenForm.closest("section.card") : null;
+  var frame = null;
+  if (clientSec && kitchenSec && resSec && kitchenSec.parentNode === clientSec.parentNode) {
+    var layout = document.createElement("div");
+    layout.id = "v40-layout";
+    var prev = document.createElement("div");
+    prev.id = "v40-preview";
+    prev.innerHTML = '<div class="v40-cap">🧊 <span>Vista 3D de tu cocina · 3D view of your kitchen</span></div>' +
+      '<iframe id="v40-frame" src="disenador-3d-cocinas.html?view=1" title="3D Kitchen Preview" loading="lazy"></iframe>' +
+      '<div class="v40-sub">Se actualiza con tus selecciones · Updates with your selections</div>';
+    var main = document.createElement("div");
+    main.id = "v40-main";
+    layout.appendChild(prev);
+    layout.appendChild(main);
+    clientSec.parentNode.insertBefore(layout, kitchenSec);
+    main.appendChild(kitchenSec);
+    main.appendChild(resSec);
+    frame = el("v40-frame");
+  }
+
+  /* ---------- espejo: selecciones del Step 2 → diseñador (solo lectura) ---------- */
+  var STONEQ = { "Ice Star": "q001", "Snow White": "q002", "Grey Star": "q003", "Black Star": "q004", "Venato": "q005", "Calico": "q006", "Concrete Grey": "q007", "Shangi Grey": "q008", "Autumn Leaf": "q009", "Pure White": "q010", "Pure Black": "q011", "Cappuccino White": "q013", "Fosmine": "q014", "Frost Flowers": "q015", "Calacata": "q016", "New Calacata": "q017", "Ice Flower": "q018", "Calacata Grey": "q020", "Dark Grey": "q022", "Calacata Panda": "q025", "Calacata Gold": "q026", "Calacata Flower": "q027", "Calacata Alaska": "q028", "Calacata Galaxy": "q029", "Calacata Venus": "q030", "Calacata Cloud": "q031", "Taj Mahal": "q032", "White Dream": "q033", "Calacata Florence": "q034", "Carrera": "q035", "Volarano": "q036", "Valentino": "q037", "Fantasy White": "q038", "Winston White": "q039" };
+  var STOID = { 0: "single", 1: "double", 2: "gavetero", 3: "doblecajon", 4: "trash", 5: "combo295", 6: "combo295" };
+  function selVal(id) { var s = el(id); return s ? String(s.value) : null; }
+  function readCfg() {
+    var c = {};
+    var tb = document.querySelector('.seg[data-group="ktype"] button.active');
+    c.type = tb ? tb.getAttribute("data-value") : "permanente";
+    c.sizeFt = sizeFt();
+    var pw = selVal("s_wallpanel"); if (pw != null && pw !== "") c.panel = parseInt(pw, 10);
+    var nm = selVal("sn_stone1");
+    c.stone = (nm && STONEQ[nm]) ? STONEQ[nm] : "gray";
+    var bs = selVal("bs-size"); if (bs != null && bs !== "") c.backsplash = parseInt(bs, 10) || 0;
+    var sts = [], n = nsto();
+    for (var i = 0; i < n; i++) {
+      var sv = selVal("sto_" + i); if (sv == null) break;
+      var pv = selVal("pos_sto_" + i);
+      sts.push({ id: STOID[parseInt(sv, 10)] || "single", pos: (pv || "c").toUpperCase() });
+    }
+    c.storages = sts;
+    c.equip = {}; c.models = {};
+    ["grill", "cooktop", "sink", "fridge"].forEach(function (k) {
+      var pv2 = selVal("pos_" + k);
+      c.equip[k] = { on: isOn("eqon_" + k), pos: (pv2 || "c").toUpperCase() };
+      var mv = selVal("s_" + k);
+      if (mv != null && mv !== "") {
+        var ix = parseInt(mv, 10);
+        if (k === "sink") ix = Math.max(0, ix - 2);
+        c.models[k] = ix;
+      }
+    });
+    var fv = selVal("s_faucet");
+    c.models.faucet = (fv != null && fv !== "") ? Math.max(0, parseInt(fv, 10) - 2) : 0;
+    var oc = el("q_outlet");
+    c.equip.outlets = { on: isOn("eqon_outlet"), count: oc ? (parseInt(oc.value, 10) || 2) : 2, side: "L" };
+    var ov = selVal("s_outlet");
+    if (ov != null && ov !== "") {
+      var rev = { 0: 1, 2: 0, 3: 2, 4: 3 };
+      var oi = parseInt(ov, 10);
+      c.models.outlets = (rev[oi] != null) ? rev[oi] : 0;
+    }
+    c.island = isOn("island-on");
+    var isz = selVal("isz_");
+    c.islandFt = isz ? (isz.indexOf("x36") >= 0 ? 8 : 6) : 6;
+    var isn = selVal("isn_");
+    c.islandStone = (isn && STONEQ[isn]) ? STONEQ[isn] : c.stone;
+    return c;
+  }
+  var lastJ = "";
+  function sendCfg() {
+    if (!frame || !frame.contentWindow) return;
+    var c = readCfg(), j = JSON.stringify(c);
+    if (j === lastJ) return;
+    lastJ = j;
+    try { frame.contentWindow.postMessage({ type: "legra-view", cfg: c }, location.origin); } catch (e) {}
+  }
+  var sendTimer = null;
+  function scheduleSend() { clearTimeout(sendTimer); sendTimer = setTimeout(sendCfg, 300); }
+  kitchenForm.addEventListener("click", scheduleSend);
+  kitchenForm.addEventListener("change", scheduleSend);
+  kitchenForm.addEventListener("input", scheduleSend);
+  if (frame) frame.addEventListener("load", function () { lastJ = ""; setTimeout(sendCfg, 350); });
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === "legra-view-ready") { lastJ = ""; sendCfg(); }
+  });
+  setTimeout(sendCfg, 1200);
+  setTimeout(sendCfg, 3000);
+  validate();
+})();
+</script>
+<style>
+#v40-layout{display:grid;grid-template-columns:minmax(290px,42%) 1fr;gap:16px;align-items:start}
+#v40-preview{position:sticky;top:10px;background:#fff;border:1.5px solid #004020;border-radius:12px;overflow:hidden}
+#v40-preview .v40-cap{padding:9px 12px;font-weight:700;color:#004020;background:#eef6f0;font-size:.92rem}
+#v40-preview .v40-sub{padding:7px 12px;color:#5a6b5e;font-size:.82rem;background:#f7faf7}
+#v40-frame{width:100%;height:520px;border:0;display:block}
+.v40-next{display:block;margin:14px 0 4px auto;background:#004020;color:#f2c94c;border:0;border-radius:999px;padding:12px 28px;font-weight:800;font-size:1rem;cursor:pointer;min-height:48px}
+.v40-warn{display:none;background:#fdecea;border:1.5px solid #c0392b;color:#7b1d12;border-radius:10px;padding:10px 12px;font-weight:700;margin:0 0 10px;line-height:1.45}
+.v40-warn.on{display:block}
+@media (max-width:900px){
+  #v40-layout{grid-template-columns:1fr}
+  #v40-preview{position:static}
+  #v40-frame{height:330px}
+}
+@media print{
+  #v40-preview{display:none!important}
+  #v40-layout{display:block}
+  .v40-next{display:none!important}
+}
+</style>
+
 </body>
 </html>
