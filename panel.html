@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel v3.4 — Centro de Gestión · Legra's Outdoor Systems</title>
+<title>Panel v3.6 — Centro de Gestión · Legra's Outdoor Systems</title>
 <style>
 :root{--green:#062d23;--green2:#0c4a37;--accent:#0b6e3c;--gold:#d7ac59;--cream:#f7f5ee;--ink:#15251f;--muted:#62736a;--line:#dde3da;--red:#b3382e;--amber:#b97d16}
 *{box-sizing:border-box}
@@ -366,6 +366,21 @@ tr:nth-child(even) td{background:#f4f6f1}
           <div id="ctMsg" class="msg" style="margin-top:12px"></div>
           <p class="muted">Las citas quedan guardadas en la Base. La sincronización con Google Calendar se activa al desplegar (ver notas de despliegue).</p>
         </div>
+        <div class="card vendorOnly hide" style="margin-bottom:18px">
+          <h3 style="margin-top:0" data-i18n="vc_h">📅 Nueva cita / solicitar inspección</h3>
+          <p class="muted" data-i18n="vc_p">Estas citas son de TU calendario (no el de la oficina). Si eliges «Inspection» o «Final inspection», la solicitud le aparece a Legra en su Dashboard para que vaya a inspeccionar.</p>
+          <div class="grid3">
+            <div><label data-i18n="vc_fecha">Fecha *</label><input id="vctFecha" type="date"></div>
+            <div><label data-i18n="vc_hora">Hora</label><input id="vctHora" type="time"></div>
+            <div><label data-i18n="vc_tipo">Tipo</label><select id="vctTipo"><option value="Visita" data-i18n="vc_tipo_visita">Visita</option><option value="Medición" data-i18n="vc_tipo_medicion">Medición</option><option value="Instalación" data-i18n="vc_tipo_instalacion">Instalación</option><option value="Inspection">Inspection</option><option value="Final inspection">Final inspection</option><option value="Otro" data-i18n="vc_tipo_otro">Otro</option></select></div>
+            <div><label data-i18n="vc_proyecto">Proyecto</label><select id="vctProyecto"><option value="">— Sin proyecto —</option></select></div>
+            <div><label data-i18n="vc_cliente">Cliente (si no hay proyecto)</label><select id="vctCliente"><option value="">— Elegir cliente —</option></select></div>
+            <div><label data-i18n="vc_lugar">Lugar</label><input id="vctLugar"></div>
+          </div>
+          <label data-i18n="vc_notas">Notas</label><input id="vctNotas">
+          <div style="margin-top:14px"><button type="button" class="btn green" id="vctGuardar" data-i18n="vc_save">Guardar cita</button></div>
+          <div id="vctMsg" class="msg" style="margin-top:12px"></div>
+        </div>
         <div class="tableWrap"><table id="tableCitas"></table></div>
       </section>
 
@@ -373,6 +388,18 @@ tr:nth-child(even) td{background:#f4f6f1}
       <section class="view hide" id="view-customers">
         <h2>Customers</h2>
         <div class="toolbar"><input type="search" id="cuSearch" placeholder="Buscar cliente por nombre, teléfono o email…"></div>
+        <div class="card vendorOnly hide" style="margin-bottom:18px">
+          <h3 style="margin-top:0" data-i18n="cu_new_h">➕ Nuevo cliente</h3>
+          <p class="muted" data-i18n="cu_new_p">Registra a tu cliente aquí: queda guardado a tu nombre y luego creas su estimado desde «Mi portal» o desde su ficha.</p>
+          <div class="grid2">
+            <div><label data-i18n="cu_name">Nombre *</label><input id="vcuNombre"></div>
+            <div><label data-i18n="cu_phone">Teléfono</label><input id="vcuTelefono"></div>
+            <div><label data-i18n="cu_email">Email</label><input id="vcuEmail"></div>
+            <div><label data-i18n="cu_address">Dirección</label><input id="vcuDireccion"></div>
+          </div>
+          <div style="margin-top:14px"><button type="button" class="btn green" id="vcuGuardar" data-i18n="cu_save">Guardar cliente</button></div>
+          <div id="vcuMsg" class="msg" style="margin-top:12px"></div>
+        </div>
         <div class="tableWrap"><table id="tableClientes"></table></div>
         <div id="clienteDetail"></div>
         <div class="card adminOnly" style="margin-top:18px">
@@ -544,9 +571,15 @@ tr:nth-child(even) td{background:#f4f6f1}
           <div id="mpMarkupMsg" class="msg" style="margin-top:10px"></div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0" data-i18n="mp_d3_h">🎨 Crear un estimado para un cliente</h3>
-          <p class="muted" data-i18n="mp_d3_p">Abre la diseñadora 3D de cocinas con tu markup ya aplicado: el estimado del cliente sale con el precio final y se crean sus documentos (el estimado del cliente, la orden de trabajo y el estimado detallado), igual que en la versión de clientes. Tu ganancia queda registrada automáticamente.</p>
-          <a class="btn green" id="mpDisenadoraBtn" href="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" target="_blank" rel="noopener" data-i18n="mp_d3_btn">🍳 Abrir la diseñadora de cocinas con mi markup ↗</a>
+          <h3 style="margin-top:0" data-i18n="mp_d3_h">🎨 Crear un estimado</h3>
+          <p class="muted" data-i18n="mp_d3_p">Elige primero al cliente y luego el tipo de estimado. Cocinas abre la diseñadora 3D con tu markup ya aplicado: el estimado sale con el precio final, se crean sus documentos y tu ganancia queda registrada automáticamente. Cercas y Pérgolas abren su diseñadora (por ahora sin markup ni registro automático).</p>
+          <div><label data-i18n="mp_customer_label">Cliente del estimado</label><select id="mpClienteSel" style="max-width:420px"></select></div>
+          <p class="muted" id="mpClienteInfo" style="margin:6px 0 12px"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn green" id="mpDisenadoraBtn" href="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" target="_blank" rel="noopener" data-i18n="mp_btn_kitchens">🍳 Cocinas ↗</a>
+            <a class="btn" id="mpCercasBtn" href="https://legra-outdoor-systems.com/disenador-3d-cercas.html" target="_blank" rel="noopener" data-i18n="mp_btn_fences">🧱 Cercas ↗</a>
+            <a class="btn" id="mpPergolasBtn" href="https://legra-outdoor-systems.com/disenador-3d-pergolas.html" target="_blank" rel="noopener" data-i18n="mp_btn_pergolas">🌿 Pérgolas ↗</a>
+          </div>
           <p class="muted" style="margin-top:10px" data-i18n="mp_d3_note">También tienes las tres diseñadoras en la pestaña «🎨 3D Diseñadoras».</p>
         </div>
         <div class="card">
@@ -618,6 +651,12 @@ var curView = "dashboard";
 var curProyId = "";
 var tipoFilter = "Todos";
 var clienteSelId = "";
+var mpClienteId = "";   // v3.6: cliente elegido en «Crear un estimado»
+function mpClienteInfo_(){
+  var info = document.getElementById("mpClienteInfo"); if (!info) return;
+  var c = mpClienteId ? clienteById(mpClienteId) : null;
+  info.textContent = c ? (c.nombre + (c.telefono ? " · " + c.telefono : "") + (c.direccion ? " · " + c.direccion : "")) : "";
+}
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -690,8 +729,8 @@ var I18N = {
     mp_proy_h: "📁 Mis proyectos",
     mp_proy_sub: "Proyectos creados desde mis estimados.",
     mp_mk_p: "El porcentaje que se suma sobre el precio base cuando generas un estimado para un cliente. Tu ganancia es ese markup, y la ves automáticamente en cada estimado que generas.",
-    mp_d3_h: "🎨 Crear un estimado para un cliente",
-    mp_d3_p: "Abre la diseñadora 3D de cocinas con tu markup ya aplicado: el estimado del cliente sale con el precio final y se crean sus documentos (el estimado del cliente, la orden de trabajo y el estimado detallado), igual que en la versión de clientes. Tu ganancia queda registrada automáticamente.",
+    mp_d3_h: "🎨 Crear un estimado",
+    mp_d3_p: "Elige primero al cliente y luego el tipo de estimado. Cocinas abre la diseñadora 3D con tu markup ya aplicado: el estimado sale con el precio final, se crean sus documentos y tu ganancia queda registrada automáticamente. Cercas y Pérgolas abren su diseñadora (por ahora sin markup ni registro automático).",
     mp_d3_btn: "🍳 Abrir la diseñadora de cocinas con mi markup ↗",
     mp_d3_note: "También tienes las tres diseñadoras en la pestaña «🎨 3D Diseñadoras».",
     mp_projects_h: "📁 Mis proyectos y su estatus",
@@ -711,7 +750,49 @@ var I18N = {
     clave_btn: "Cambiar mi clave",
     clave_short: "La clave nueva debe tener al menos 4 caracteres.",
     clave_fail: "No se pudo cambiar la clave",
-    clave_ok: "Clave actualizada."
+    clave_ok: "Clave actualizada.",
+    mp_btn_kitchens: "🍳 Cocinas ↗",
+    mp_btn_fences: "🧱 Cercas ↗",
+    mp_btn_pergolas: "🌿 Pérgolas ↗",
+    mp_customer_label: "Cliente del estimado",
+    mp_no_customer: "— Sin cliente seleccionado —",
+    cu_new_h: "➕ Nuevo cliente",
+    cu_new_p: "Registra a tu cliente aquí: queda guardado a tu nombre y luego creas su estimado desde «Mi portal» o desde su ficha.",
+    cu_name: "Nombre *",
+    cu_phone: "Teléfono",
+    cu_email: "Email",
+    cu_address: "Dirección",
+    cu_save: "Guardar cliente",
+    cu_saved: "✅ Cliente guardado.",
+    cu_saved_existing: "Ese cliente ya existía (mismo teléfono/email): quedó asociado a ti.",
+    cu_save_fail: "No se pudo guardar el cliente",
+    cu_name_required: "Escribe el nombre del cliente.",
+    cu_create_est: "📐 Crear estimado para este cliente",
+    vc_h: "📅 Nueva cita / solicitar inspección",
+    vc_p: "Estas citas son de TU calendario (no el de la oficina). Si eliges «Inspection» o «Final inspection», la solicitud le aparece a Legra en su Dashboard para que vaya a inspeccionar.",
+    vc_fecha: "Fecha *",
+    vc_hora: "Hora",
+    vc_tipo: "Tipo",
+    vc_tipo_visita: "Visita",
+    vc_tipo_medicion: "Medición",
+    vc_tipo_instalacion: "Instalación",
+    vc_tipo_otro: "Otro",
+    vc_proyecto: "Proyecto",
+    vc_cliente: "Cliente (si no hay proyecto)",
+    vc_no_customer: "— Elegir cliente —",
+    vc_lugar: "Lugar",
+    vc_notas: "Notas",
+    vc_save: "Guardar cita",
+    vc_saved: "✅ Cita guardada en tu calendario.",
+    vc_saved_insp: "✅ Solicitud de inspección enviada: le aparece a Legra en su Dashboard.",
+    vc_save_fail: "No se pudo guardar la cita",
+    vc_fecha_required: "Elige la fecha de la cita.",
+    tl_created: "Estimado creado",
+    tl_sent: "Enviado al cliente",
+    tl_deposit: "Depósito del cliente",
+    tl_progress: "Trabajo en progreso",
+    tl_paid: "Pago del cliente recibido",
+    tl_commission: "Comisión cobrada"
   },
   en: {
     brand_sub: "MANAGEMENT PANEL · PROJECTS",
@@ -769,8 +850,8 @@ var I18N = {
     mp_proy_h: "📁 My projects",
     mp_proy_sub: "Projects created from my estimates.",
     mp_mk_p: "The percentage added on top of the base price when you generate an estimate for a client. Your profit is that markup, and you see it automatically on every estimate you generate.",
-    mp_d3_h: "🎨 Create an estimate for a client",
-    mp_d3_p: "Open the 3D kitchen designer with your markup already applied: the client's estimate comes out with the final price and its documents are created (the client estimate, the work order and the detailed estimate), just like the client version. Your profit is recorded automatically.",
+    mp_d3_h: "🎨 Create an estimate",
+    mp_d3_p: "Pick the customer first, then the estimate type. Kitchens opens the 3D designer with your markup already applied: the estimate comes out at the final price, its documents are created and your profit is recorded automatically. Fences and Pergolas open their designer (no markup or automatic registration yet).",
     mp_d3_btn: "🍳 Open the kitchen designer with my markup ↗",
     mp_d3_note: "You also have all three designers in the «🎨 3D Designers» tab.",
     mp_projects_h: "📁 My projects and their status",
@@ -790,7 +871,49 @@ var I18N = {
     clave_btn: "Change my password",
     clave_short: "The new password must be at least 4 characters long.",
     clave_fail: "The password could not be changed",
-    clave_ok: "Password updated."
+    clave_ok: "Password updated.",
+    mp_btn_kitchens: "🍳 Kitchens ↗",
+    mp_btn_fences: "🧱 Fences ↗",
+    mp_btn_pergolas: "🌿 Pergolas ↗",
+    mp_customer_label: "Customer for this estimate",
+    mp_no_customer: "— No customer selected —",
+    cu_new_h: "➕ New customer",
+    cu_new_p: "Register your customer here: they are saved under your name, and then you create their estimate from «My portal» or from their file.",
+    cu_name: "Name *",
+    cu_phone: "Phone",
+    cu_email: "Email",
+    cu_address: "Address",
+    cu_save: "Save customer",
+    cu_saved: "✅ Customer saved.",
+    cu_saved_existing: "That customer already existed (same phone/email): they are now linked to you.",
+    cu_save_fail: "The customer could not be saved",
+    cu_name_required: "Enter the customer's name.",
+    cu_create_est: "📐 Create an estimate for this customer",
+    vc_h: "📅 New appointment / request an inspection",
+    vc_p: "These appointments live on YOUR calendar (not the office one). If you choose «Inspection» or «Final inspection», the request shows up on Legra's Dashboard so he can go inspect.",
+    vc_fecha: "Date *",
+    vc_hora: "Time",
+    vc_tipo: "Type",
+    vc_tipo_visita: "Visit",
+    vc_tipo_medicion: "Measurement",
+    vc_tipo_instalacion: "Installation",
+    vc_tipo_otro: "Other",
+    vc_proyecto: "Project",
+    vc_cliente: "Customer (if no project)",
+    vc_no_customer: "— Choose a customer —",
+    vc_lugar: "Location",
+    vc_notas: "Notes",
+    vc_save: "Save appointment",
+    vc_saved: "✅ Appointment saved to your calendar.",
+    vc_saved_insp: "✅ Inspection request sent: it now shows on Legra's Dashboard.",
+    vc_save_fail: "The appointment could not be saved",
+    vc_fecha_required: "Choose the appointment date.",
+    tl_created: "Estimate created",
+    tl_sent: "Sent to customer",
+    tl_deposit: "Customer deposit",
+    tl_progress: "Work in progress",
+    tl_paid: "Customer payment received",
+    tl_commission: "Commission collected"
   }
 };
 function L(k){ var d = I18N[LANG]; return (d && d[k] !== undefined) ? d[k] : (I18N.es[k] !== undefined ? I18N.es[k] : k); }
@@ -888,6 +1011,14 @@ function enterApp(r){
   if (r.rol !== "admin") {
     Array.prototype.forEach.call(document.querySelectorAll(".adminOnly"), function(el){ el.classList.add("hide"); });
     Array.prototype.forEach.call(document.querySelectorAll(".vendorOnly"), function(el){ el.classList.remove("hide"); });
+    /* v3.6: para el vendedor, Customers va PRIMERO en su menú y
+       Work Orders desaparece de su portal (esa vista queda solo
+       para el administrador; su HTML y su render no se tocan). */
+    var navV = $("sideNav");
+    var cuBtn = document.querySelector('#sideNav .sideBtn[data-view="customers"]');
+    if (navV && cuBtn) navV.insertBefore(cuBtn, navV.firstChild);
+    var woBtn = document.querySelector('#sideNav .sideBtn[data-view="workorders"]');
+    if (woBtn) woBtn.classList.add("hide");
   }
   openView(r.rol === "admin" ? "dashboard" : "miportal");
 }
@@ -897,6 +1028,7 @@ Array.prototype.forEach.call(document.querySelectorAll("#sideNav .sideBtn, .side
   b.addEventListener("click", function(){ openView(b.getAttribute("data-view")); });
 });
 function openView(name){
+  if (name === "workorders" && ROL_ACTUAL === "vendedor") name = "miportal";
   curView = name;
   Array.prototype.forEach.call(document.querySelectorAll(".sideBtn[data-view]"), function(b){
     b.classList.toggle("active", b.getAttribute("data-view") === name);
@@ -952,6 +1084,11 @@ function fillSelects(){
   }).join("");
   $("ctProyecto").innerHTML = proyOpts;
   $("woProyecto").innerHTML = proyOpts;
+  var vctP = $("vctProyecto"); if (vctP) vctP.innerHTML = proyOpts;
+  var vctC = $("vctCliente");
+  if (vctC) vctC.innerHTML = '<option value="">' + L("vc_no_customer") + "</option>" + P2.clientes.map(function(c){
+    return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + (c.telefono ? " · " + esc(c.telefono) : "") + "</option>";
+  }).join("");
 }
 
 /* ---------- Utilidades de estimados (del panel actual) ---------- */
@@ -1431,7 +1568,7 @@ function renderCitas(){
     var estadoCell = isAdmin()
       ? '<select data-cita-estado="' + esc(c.id) + '" style="padding:7px;font-size:13px">' + P2.citaEstados.map(function(e){ return '<option' + (c.estado === e ? " selected" : "") + ">" + e + "</option>"; }).join("") + "</select>"
       : esc(c.estado);
-    html += "<tr><td>" + esc(c.fecha) + "</td><td>" + esc(c.hora) + "</td><td>" + esc(c.tipo) + "</td><td>" + esc(c.cliente) +
+    html += "<tr><td>" + esc(c.fecha) + "</td><td>" + esc(c.hora) + "</td><td>" + esc(c.tipo) + "</td><td>" + esc(c.cliente) + (c.solicitante ? '<br><span class="muted">🙋 ' + esc(c.solicitante) + "</span>" : "") +
       "</td><td>" + (p ? esc(p.cliente) + " · " + esc(p.tipo) : "—") + "</td><td>" + esc(c.lugar) + "</td><td>" + estadoCell + "</td><td>" + esc(c.notas) + "</td></tr>";
   });
   $("tableCitas").innerHTML = html + "</tbody>";
@@ -1510,6 +1647,7 @@ function renderClienteDetail(id){
     '<div class="cell"><small>Cliente desde</small><b>' + esc(c.fechaAlta || "—") + '</b></div>' +
     '<div class="cell"><small>Origen</small><b>' + esc(c.origen || "—") + '</b></div>' +
     '<div class="cell"><small>Notas</small><b>' + esc(c.notas || "—") + "</b></div></div>" +
+    (isAdmin() ? "" : '<div style="margin:14px 0 4px"><button type="button" class="btn green small" id="cdCrearEst">' + L("cu_create_est") + "</button></div>") +
     "<h3>Proyectos</h3>" + '<p class="muted" style="margin:0 0 4px">Total en proyectos: <b>' + money(totProy) + '</b> · Saldo total: <b>' + money(totSaldo) + "</b></p>" + (proys.length ? proys.map(function(p){
       return '<div class="listRow"><span><b>' + esc(p.tipo) + "</b> · " + esc(p.etapa) + '</span><span class="right">Total ' + money(p.total) + ' · <span class="chip ' + (p.saldo > 0 ? "saldoDebe" : "saldoOk") + '">Saldo ' + money(p.saldo) + '</span> <button type="button" class="miniBtn" data-goproy="' + esc(p.id) + '">Abrir</button></span></div>';
     }).join("") : '<p class="muted">Sin proyectos.</p>') +
@@ -1529,6 +1667,8 @@ function renderClienteDetail(id){
       '<div style="margin-top:10px"><button type="button" class="btn green small" id="ceGuardar">Guardar cambios</button></div>' : "") +
     '<div id="cdMsg" class="msg" style="margin-top:12px"></div></div>';
   $("cdBack").addEventListener("click", function(){ clienteSelId = ""; box.innerHTML = ""; });
+  var cde = $("cdCrearEst");
+  if (cde) cde.addEventListener("click", function(){ mpClienteId = c.id; openView("miportal"); });
   Array.prototype.forEach.call(box.querySelectorAll("[data-goproy]"), function(b){
     b.addEventListener("click", function(){
       curProyId = b.getAttribute("data-goproy");
@@ -1552,6 +1692,36 @@ $("ncGuardar").addEventListener("click", function(){
     if (!r.ok) { showMsg("ncMsg", r.error || "No se pudo guardar", false); return; }
     showMsg("ncMsg", r.existente ? "Ese cliente ya existía (mismo teléfono/email): se abrió su ficha." : "Cliente guardado.", true);
     clienteSelId = r.cliente.id;
+    loadP2();
+  });
+});
+
+/* v3.6 — alta de cliente del vendedor (op panel_cliente_create) */
+var vcuBtn = $("vcuGuardar");
+if (vcuBtn) vcuBtn.addEventListener("click", function(){
+  var nombre = $("vcuNombre").value.trim();
+  if (!nombre) { showMsg("vcuMsg", L("cu_name_required"), false); return; }
+  apiCall("panel_cliente_create", { nombre: nombre, telefono: $("vcuTelefono").value, email: $("vcuEmail").value, direccion: $("vcuDireccion").value }).then(function(r){
+    if (!r.ok) { showMsg("vcuMsg", r.error || L("cu_save_fail"), false); return; }
+    showMsg("vcuMsg", r.existente ? L("cu_saved_existing") : L("cu_saved"), true);
+    clienteSelId = r.cliente.id;
+    mpClienteId = r.cliente.id;
+    loadP2();
+  });
+});
+
+/* v3.6 — citas propias del vendedor + solicitudes de inspección
+   (op panel_cita_create; las de inspección le aparecen al admin
+   como solicitudes pendientes en su Dashboard) */
+var vctBtn = $("vctGuardar");
+if (vctBtn) vctBtn.addEventListener("click", function(){
+  var fecha = $("vctFecha").value;
+  if (!fecha) { showMsg("vctMsg", L("vc_fecha_required"), false); return; }
+  var tipo = $("vctTipo").value;
+  apiCall("panel_cita_create", { fecha: fecha, hora: $("vctHora").value, tipo: tipo,
+    proyectoId: $("vctProyecto").value, clienteId: $("vctCliente").value, lugar: $("vctLugar").value, notas: $("vctNotas").value }).then(function(r){
+    if (!r.ok) { showMsg("vctMsg", r.error || L("vc_save_fail"), false); return; }
+    showMsg("vctMsg", (tipo === "Inspection" || tipo === "Final inspection") ? L("vc_saved_insp") : L("vc_saved"), true);
     loadP2();
   });
 });
@@ -2064,6 +2234,14 @@ function renderDashboard(){
   var saldoHtml = conSaldo.length ? conSaldo.slice(0, 5).map(function(p){
     return '<div class="listRow"><span>' + esc(p.cliente) + '</span><span>' + esc(p.tipo) + " · " + esc(p.etapa) + '</span><span class="right"><b>' + money(p.saldo) + "</b></span></div>";
   }).join("") : '<p class="muted">Nada por cobrar. 🎉</p>';
+  var inspHtml = "";
+  if (isAdmin()) {
+    var insp = P2.citas.filter(function(c){ return (c.tipo === "Inspection" || c.tipo === "Final inspection") && c.estado === "Pendiente"; });
+    inspHtml = '<div class="card"><h3 style="margin-top:0">🙋 Solicitudes de inspección pendientes</h3>' + (insp.length ? insp.map(function(c){
+      var pp = c.proyectoId ? proyById(c.proyectoId) : null;
+      return '<div class="listRow"><span>🔍 ' + esc(c.fecha) + (c.hora ? " " + esc(c.hora) : "") + '</span><span>' + esc(c.tipo) + " · " + esc(c.cliente || "") + (pp ? " · " + esc(pp.tipo) : "") + '</span><span class="right">' + esc(c.solicitante || "") + (c.lugar ? " · " + esc(c.lugar) : "") + "</span></div>";
+    }).join("") : '<p class="muted">Sin solicitudes de inspección pendientes.</p>') + "</div>";
+  }
   box.innerHTML =
     '<div class="kv">' +
       '<div class="cell"><small>Estimados nuevos</small><b>' + nuevos + "</b></div>" +
@@ -2073,6 +2251,7 @@ function renderDashboard(){
     "</div>" +
     '<div class="card"><h3 style="margin-top:0">Proyectos por etapa</h3><div style="display:flex;gap:6px;flex-wrap:wrap">' + porEtapa + "</div></div>" +
     '<div class="card"><h3 style="margin-top:0">Próximas citas</h3>' + proxHtml + "</div>" +
+    inspHtml +
     '<div class="card"><h3 style="margin-top:0">Saldos por cobrar</h3>' + saldoHtml + "</div>";
 }
 
@@ -2373,6 +2552,32 @@ function renderVendedoresAdmin(){
   box.innerHTML = html;
 }
 
+/* Línea de tiempo del proyecto (portal del vendedor). Mapeo a
+   datos reales (ver INFORME-features.md): 1) el proyecto existe
+   porque nació de un estimado; 2) «Enviado» se deriva de la etapa
+   (≥ Estimado final); 3) Depósito: PagosJSON del cliente > 0 o
+   etapa ≥ Anticipo 50%; 4) Progreso: etapa ≥ Producción;
+   5) Pago recibido: saldo ≤ 0 con total > 0, o etapa Cobro final;
+   6) Comisión: cobro total completo y Markup $ > 0 en su estimado
+   (informativa: el sistema no registra el pago de la comisión). */
+function mpTimeline(p, mkMap){
+  var etapas = (P2 && P2.etapas) || [];
+  var idx = etapas.indexOf(p.etapa);
+  var pagado = Number(p.pagado) || 0, total = Number(p.total) || 0, saldo = Number(p.saldo) || 0;
+  var cobrado = (total > 0 && saldo <= 0) || idx >= 8;
+  var steps = [
+    { t: L("tl_created"), done: true },
+    { t: L("tl_sent"), done: idx >= 1 },
+    { t: L("tl_deposit"), done: pagado > 0 || idx >= 3 },
+    { t: L("tl_progress"), done: idx >= 5 },
+    { t: L("tl_paid"), done: cobrado },
+    { t: L("tl_commission"), done: cobrado && ((mkMap && Number(mkMap[p.codigo])) || 0) > 0 }
+  ];
+  return '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">' + steps.map(function(s, i){
+    return (i ? '<span style="color:#bbb">→</span>' : "") + '<span class="chip ' + (s.done ? "saldoOk" : "etapa") + '">' + (s.done ? "✓ " : "") + esc(s.t) + "</span>";
+  }).join("") + "</div>";
+}
+
 function renderMiPortal(){
   if (!DATA) return;
   var nm = document.getElementById("mpNombre"); if (nm) nm.textContent = DATA.nombre || "";
@@ -2389,15 +2594,35 @@ function renderMiPortal(){
   });
   var url = "https://legra-outdoor-systems.com/disenador-3d-cocinas.html?markup=" + (DATA.markup || 0) + "&vendedor=" + encodeURIComponent(DATA.nombre || "");
   var btn = document.getElementById("mpDisenadoraBtn"); if (btn) btn.href = url;
+  var csel = document.getElementById("mpClienteSel");
+  if (csel && P2) {
+    var prevC = mpClienteId || csel.value;
+    csel.innerHTML = '<option value="">' + L("mp_no_customer") + "</option>" + (P2.clientes || []).map(function(c){
+      return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + (c.telefono ? " · " + esc(c.telefono) : "") + "</option>";
+    }).join("");
+    csel.value = prevC || "";
+    mpClienteId = csel.value;
+    mpClienteInfo_();
+  }
   var box = document.getElementById("mpProyectos");
   if (box) {
     if (!P2) box.innerHTML = '<p class="muted">' + L("loading") + '</p>';
     else if (!proys.length) box.innerHTML = '<p class="muted">' + L("mp_no_projects") + '</p>';
-    else box.innerHTML = '<div class="tableWrap"><table><thead><tr><th>' + L("mp_th_client") + '</th><th>' + L("mp_th_type") + '</th><th>' + L("mp_th_status") + '</th><th>' + L("mp_th_total") + '</th><th>' + L("mp_th_balance") + '</th></tr></thead><tbody>' + proys.map(function(p){
-      return '<tr><td><b>' + esc(p.cliente) + '</b></td><td>' + esc(dispTipo(p.tipo)) + '</td><td>' + esc(dispEtapa(p.etapa)) + '</td><td>' + money(p.total) + '</td><td>' + money(p.saldo) + '</td></tr>';
-    }).join("") + '</tbody></table></div>';
+    else {
+      var mkMap = {};
+      var vHead = (DATA.vendedores && DATA.vendedores.head) || [];
+      var codeH = vHead.filter(function(h){ return String(h).indexOf("Código") === 0; })[0] || "Código de orden";
+      rows.forEach(function(r){ var cd = String(r[codeH] || ""); if (cd) mkMap[cd] = Number(r["Markup $"]) || 0; });
+      box.innerHTML = '<div class="tableWrap"><table><thead><tr><th>' + L("mp_th_client") + '</th><th>' + L("mp_th_type") + '</th><th>' + L("mp_th_status") + '</th><th>' + L("mp_th_total") + '</th><th>' + L("mp_th_balance") + '</th></tr></thead><tbody>' + proys.map(function(p){
+        return '<tr><td><b>' + esc(p.cliente) + '</b></td><td>' + esc(dispTipo(p.tipo)) + '</td><td>' + esc(dispEtapa(p.etapa)) + '</td><td>' + money(p.total) + '</td><td>' + money(p.saldo) + '</td></tr>' +
+          '<tr><td colspan="5" style="background:#fafbf7;padding:8px 12px">' + mpTimeline(p, mkMap) + '</td></tr>';
+      }).join("") + '</tbody></table></div>';
+    }
   }
 }
+
+var mpCS = document.getElementById("mpClienteSel");
+if (mpCS) mpCS.addEventListener("change", function(){ mpClienteId = mpCS.value; mpClienteInfo_(); });
 
 function renderDisenadoras(){
   if (!DATA || DATA.rol === "admin") return;
