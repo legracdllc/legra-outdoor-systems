@@ -334,7 +334,7 @@
               </fieldset>
 
             <fieldset>
-              <legend data-i18n="gates">Portones (5' de alto)</legend>
+              <legend data-i18n="gates">Portones</legend>
               <div class="two-col">
                 <div class="field" style="margin-bottom:0">
                   <label for="gates" data-i18n="gates_qty">Cantidad</label>
@@ -347,6 +347,9 @@
                     <option value="4" selected>4 pies</option>
                     <option value="5">5 pies</option>
                     <option value="6">6 pies</option>
+                    <option value="10">10 pies (a cotizar al medir)</option>
+                    <option value="12">12 pies (a cotizar al medir)</option>
+                    <option value="16">16 pies (a cotizar al medir)</option>
                   </select>
                 </div>
               </div>
@@ -948,7 +951,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           posts: "Postes", galv: "Postes galvanizados",
           galv_sub: "Poste de 8' a $15.00. Sin marcar, los postes van del color de la cerca.",
           galv_note: "Los postes galvanizados solo aplican en cercas de 6'. En 7' y 8' se usan postes de 10' del color de la cerca.",
-          gates: "Portones (5' de alto)", gates_qty: "Cantidad", gate_width: "Ancho",
+          gates: "Portones", gates_qty: "Cantidad", gate_width: "Ancho",
           gate_hint: "El portón cuesta $120.00 sin importar el ancho (3' a 6').",
           hardware: "Incluir herrajes de portón (3 bisagras + latch SANKINS): $32.19 por portón",
           hardware_sub: "Bisagras Goldenwarm 4\" brushed nickel a $2.50 c/u y latch SANKINS con llave a $24.69 (precios Amazon).",
@@ -1031,7 +1034,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           posts: "Posts", galv: "Galvanized posts",
           galv_sub: "8' post at $15.00. Unchecked, posts match the fence color.",
           galv_note: "Galvanized posts only apply to 6' fences. 7' and 8' use 10' posts in the fence color.",
-          gates: "Gates (5' tall)", gates_qty: "Quantity", gate_width: "Width",
+          gates: "Gates", gates_qty: "Quantity", gate_width: "Width",
           gate_hint: "Gate costs $120.00 regardless of width (3' to 6').",
           hardware: "Include gate hardware (3 hinges + SANKINS latch): $32.19 per gate",
           hardware_sub: "Goldenwarm 4\" brushed nickel hinges at $2.50 ea. and key-lockable SANKINS latch at $24.69 (Amazon prices).",
@@ -1155,7 +1158,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           b.textContent = fl[i] + " · " + fmt(WOOD_FINISHES_6[i]);
         });
         var gw = el("gate-width");
-        var widths = LANG === "es" ? ["3 pies", "4 pies", "5 pies", "6 pies"] : ["3 ft", "4 ft", "5 ft", "6 ft"];
+        var widths = LANG === "es" ? ["3 pies", "4 pies", "5 pies", "6 pies", "10 pies (a cotizar al medir)", "12 pies (a cotizar al medir)", "16 pies (a cotizar al medir)"] : ["3 ft", "4 ft", "5 ft", "6 ft", "10 ft (to be quoted at measurement)", "12 ft (to be quoted at measurement)", "16 ft (to be quoted at measurement)"]; // corrección 2026-11-29: incluye los portones anchos
         for (var i = 0; i < gw.options.length; i++) gw.options[i].text = widths[i];
         var ptEl = el("project-title"), ptVal = ptEl.value;
         if (!(ptVal && ptVal !== T.es.project_title_def && ptVal !== T.en.project_title_def)) ptEl.value = T[LANG].project_title_def;
@@ -1250,11 +1253,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var bagQty = postsPerBag > 0 ? Math.ceil(postQty / postsPerBag) : 0;
         lines.push({ label: L("concrete") + " — 80 lb", qty: bagQty, unit: bagPrice, total: bagQty * bagPrice, spec: L("concrete") + " 80 lb" });
 
+        var gateWide = parseFloat(gateWidth) > 6; // corrección 2026-11-29: portones de 10/12/16 ft = a cotizar al medir ($0 en el total); la descripción usa el alto real de la cerca
+        var gateCharge1 = gateWide ? 0 : GATE_CHARGE, gateCost1 = gateWide ? 0 : GATE_PRICE;
         if (gates > 0) {
+          var gateDesc = L("gate") + " " + gateWidth + "' × " + height + "'" + (gateWide ? (LANG === "es" ? " — a cotizar al medir" : " — to be quoted at measurement") : "");
           lines.push({
-            label: L("gate") + " " + gateWidth + "' × 5'",
-            qty: gates, unit: GATE_CHARGE, total: gates * GATE_CHARGE, poUnit: GATE_PRICE, poTotal: gates * GATE_PRICE,
-            spec: L("gate") + " " + gateWidth + "' × 5'"
+            label: gateDesc,
+            qty: gates, unit: gateCharge1, total: gates * gateCharge1, poUnit: gateCost1, poTotal: gates * gateCost1,
+            spec: gateDesc
           });
           if (hardware) {
             HW.forEach(function (item) {
@@ -1266,7 +1272,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
         var subMaterials = 0;
         lines.forEach(function (l) { if (l.total !== null) subMaterials += l.total; });
-        var costMaterials = subMaterials - gates * (GATE_CHARGE - GATE_PRICE);
+        var costMaterials = subMaterials - gates * (gateCharge1 - gateCost1);
         var labor = feet * laborRate;
         var laborCost = days * LABOR_PER_DAY;
         var total = subMaterials + labor + permits + taxes;
@@ -1423,7 +1429,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           items.push("<strong>Instalación de postes.</strong> " + r.postQty + ' postes de 2.5" × 2.5" × ' + r.postHeight + "' (" + r.postColorName + "), instalados cada 8 " + hU + " y fijados con concreto (" + r.bagQty + " bolsas de 80 lb).");
           items.push("<strong>Instalación de rieles.</strong> " + r.railQty + ' rieles de 2" × 1" × 24\' (' + r.railColorName + "), 3 por sección: superior, medio e inferior.");
           items.push("<strong>Instalación de pickets.</strong> " + r.picketQty + ' pickets de 7" × ' + r.height + "' en color " + r.colorName + ".");
-          if (r.gates > 0) items.push("<strong>Portones.</strong> " + r.gates + (r.gates === 1 ? " portón" : " portones") + " de " + r.gateWidth + "' × 5'" + (r.hardware ? " con herrajes (bisagras y latch con llave)" : "") + ".");
+          if (r.gates > 0) items.push("<strong>Portones.</strong> " + r.gates + (r.gates === 1 ? " portón" : " portones") + " de " + r.gateWidth + "' × " + r.height + "'" + (parseFloat(r.gateWidth) > 6 ? " (a cotizar al medir)" : "") + (r.hardware ? " con herrajes (bisagras y latch con llave)" : "") + ".");
           items.push("<strong>Tapas, soportes y tornillería.</strong> Tapas de poste, soportes para rieles y tornillería según especificación.");
           items.push("<strong>Limpieza final.</strong> Limpieza del área de trabajo y retiro de escombros.");
         } else {
@@ -1431,7 +1437,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           items.push("<strong>Post installation.</strong> " + r.postQty + ' 2.5" × 2.5" × ' + r.postHeight + "' posts (" + r.postColorName + "), installed every 8 " + hU + " and set in concrete (" + r.bagQty + " 80-lb bags).");
           items.push("<strong>Rail installation.</strong> " + r.railQty + ' 2" × 1" × 24\' rails (' + r.railColorName + "), 3 per section: top, middle and bottom.");
           items.push("<strong>Picket installation.</strong> " + r.picketQty + ' 7" × ' + r.height + "' pickets in " + r.colorName + ".");
-          if (r.gates > 0) items.push("<strong>Gates.</strong> " + r.gates + (r.gates === 1 ? " gate" : " gates") + " of " + r.gateWidth + "' × 5'" + (r.hardware ? " with hardware (hinges and key-lockable latch)" : "") + ".");
+          if (r.gates > 0) items.push("<strong>Gates.</strong> " + r.gates + (r.gates === 1 ? " gate" : " gates") + " of " + r.gateWidth + "' × " + r.height + "'" + (parseFloat(r.gateWidth) > 6 ? " (to be quoted at measurement)" : "") + (r.hardware ? " with hardware (hinges and keyed latch)" : "") + ".");
           items.push("<strong>Caps, brackets and fasteners.</strong> Post caps, rail brackets and fasteners per specification.");
           items.push("<strong>Final cleanup.</strong> Jobsite cleanup and debris removal.");
         }
@@ -2004,7 +2010,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var feet = probe.feet;
         var days = feet > 0 ? Math.ceil(feet / FEET_PER_DAY) : 0; // v28: arranque en cero (sin pies, 0 días)
         el("days").value = days;
-        var base = Math.round((feet * FENCE_RATE + probe.gates * GATE_CHARGE) * 100) / 100;
+        var base = Math.round((feet * FENCE_RATE + probe.gates * ((parseFloat(probe.gateWidth) > 6) ? 0 : GATE_CHARGE)) * 100) / 100; // corrección 2026-11-29: portón ancho = $0 (a cotizar al medir)
         var rate = feet > 0 ? (base - probe.subMaterials - probe.permits - probe.taxes) / feet : 0;
         el("labor").value = rate.toFixed(4);
         var r = __fBaseCalc();
@@ -2018,6 +2024,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         el("grand-sub").textContent = feet > 0
           ? feet + (LANG === "es" ? " pies · " : " ft · ") + r.height + "' · " + fmt(fin / feet) + (LANG === "es" ? "/pie" : "/ft")
           : (LANG === "es" ? "Ingresa los pies lineales" : "Enter the linear feet");
+        var gl9 = document.querySelector("legend[data-i18n='gates']");
+        if (gl9) gl9.textContent = (LANG === "es" ? "Portones (" : "Gates (") + r.height + "' " + (LANG === "es" ? "de alto)" : "tall)"); // corrección 2026-11-29: el rótulo dice el alto real seleccionado
         // v28: el código LOSF1 es INTERNO — se genera en cada recálculo y
         // queda en memoria para el envío automático futuro; nunca se muestra.
         window.__lastOrderCode = fenceEncode(r);
