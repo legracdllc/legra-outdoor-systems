@@ -240,37 +240,56 @@
           <div class="card-head-row">
             <h2 data-i18n="client_info">Información del cliente</h2>
             <button type="button" class="show-all-btn" id="cf-show-all" data-i18n="show_all_l">Mostrar todos los datos</button>
+            <span id="gateSummary"></span>
+            <button type="button" class="show-all-btn" id="gateToggle" aria-expanded="true">▾</button>
           </div>
           <form id="calc-form" autocomplete="off">
-            <div class="field">
-              <label for="client-name" data-i18n="client_name">Nombre del cliente</label>
-              <input type="text" id="client-name" data-i18n-ph="client_name_ph" placeholder="Nombre y apellido" />
+            <div class="two-col">
+              <div class="field" style="margin-bottom:0">
+                <label for="client-firstname" data-i18n="c_first">Nombre *</label>
+                <input type="text" id="client-firstname" placeholder="Nombre" />
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label for="client-lastname" data-i18n="c_last">Apellido *</label>
+                <input type="text" id="client-lastname" placeholder="Apellido" />
+              </div>
             </div>
             <div class="field"><label for="seller-name">Tu nombre (vendedor) · Your name (seller)</label><input type="text" id="seller-name" placeholder="Ej.: Juan Pérez" /></div>
             <div class="two-col">
-              <div class="field cf-more" id="cf-contact" style="margin-bottom:0">
-                <label for="client-contact" data-i18n="client_contact">Teléfono / Email</label>
-                <input type="text" id="client-contact" placeholder="(346) 000-0000" />
+              <div class="field" id="cf-contact" style="margin-bottom:0">
+                <label for="client-phone" data-i18n="client_phone">Teléfono *</label>
+                <input type="text" id="client-phone" placeholder="(346) 000-0000" />
               </div>
-              <div class="field cf-more" id="cf-date" style="margin-bottom:0">
+              <div class="field" id="cf-email" style="margin-bottom:0">
+                <label for="client-email" data-i18n="client_email">Email *</label>
+                <input type="text" id="client-email" placeholder="cliente@email.com" />
+              </div>
+            </div>
+            <div class="field" id="cf-address" style="margin-top:16px">
+              <label for="addr-street" data-i18n="c_street">Dirección *</label>
+              <input type="text" id="addr-street" placeholder="Calle y número" />
+            </div>
+            <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-top:10px">
+              <div class="field" style="margin-bottom:0"><label for="addr-city" data-i18n="c_city">Ciudad *</label><input type="text" id="addr-city" /></div>
+              <div class="field" style="margin-bottom:0"><label for="addr-state" data-i18n="c_state">Estado *</label><input type="text" id="addr-state" maxlength="2" placeholder="TX" /></div>
+              <div class="field" style="margin-bottom:0"><label for="addr-zip" data-i18n="c_zip">ZIP *</label><input type="text" id="addr-zip" placeholder="77449" /></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px">
+              <div class="field" id="cf-date" style="margin-bottom:0">
                 <label for="estimate-date" data-i18n="date">Fecha</label>
                 <input type="date" id="estimate-date" />
               </div>
-            </div>
-            <div class="field cf-more" id="cf-address" style="margin-top:16px">
-              <label for="project-address" data-i18n="project_address">Dirección del proyecto</label>
-              <input type="text" id="project-address" data-i18n-ph="project_address_ph" placeholder="Calle, ciudad, TX" />
-            </div>
-            <div class="two-col">
-              <div class="field cf-more" id="cf-title" style="margin-bottom:0">
+              <div class="field" id="cf-title" style="margin-bottom:0">
                 <label for="project-title" data-i18n="project_title">Título del proyecto</label>
                 <input type="text" id="project-title" value="" />
               </div>
-              <div class="field cf-more" id="cf-no" style="margin-bottom:0">
+              <div class="field" id="cf-no" style="margin-bottom:0">
                 <label for="estimate-no" data-i18n="estimate_no">No. de estimado</label>
                 <input type="text" id="estimate-no" />
               </div>
             </div>
+          
+            <p id="gateMsg" class="gate-msg"></p>
           </form>
         </section>
 
@@ -493,6 +512,16 @@
             <select id="extra-sel"><option value="0">+0%</option><option value="5">+5%</option><option value="10">+10%</option><option value="15">+15%</option><option value="20">+20%</option><option value="25">+25%</option><option value="30">+30%</option><option value="35">+35%</option><option value="40">+40%</option><option value="45">+45%</option><option value="50">+50%</option><option value="55">+55%</option><option value="60">+60%</option><option value="65">+65%</option><option value="70">+70%</option><option value="75">+75%</option><option value="80">+80%</option><option value="85">+85%</option><option value="90">+90%</option><option value="95">+95%</option><option value="100">+100%</option></select>
             <p class="hint" data-i18n="extra_hint"></p>
             <p class="hint extra-note" data-i18n="extra_note" style="font-weight:600"></p>
+            <div class="two-col" style="margin-top:10px">
+              <div>
+                <label for="extra-pct-in" data-i18n="adj_pct_l">Ajustar por porcentaje (%)</label>
+                <input type="number" id="extra-pct-in" min="0" max="100" step="0.01" value="0" inputmode="decimal" />
+              </div>
+              <div>
+                <label for="extra-amt-in" data-i18n="adj_amt_l">Ajustar por ganancia ($)</label>
+                <input type="number" id="extra-amt-in" min="0" step="0.01" value="0" inputmode="decimal" />
+              </div>
+            </div>
           </div>
           <div class="total-box gold gain-box" id="gain-wrap">
             <div class="t-label" data-i18n="gain_l">Tu ganancia (markup extra)</div>
@@ -514,8 +543,9 @@
     <div id="est-toolbar" hidden>
       <button type="button" id="est-back" data-i18n="back">← Volver a la calculadora</button>
       <button type="button" id="est-dl" data-i18n="download">⬇️ Descargar PDF</button>
-      <button type="button" id="est-po" data-i18n="po_btn" hidden>🧾 Orden de compra (PDF)</button>
       <button type="button" id="est-print" data-i18n="print">🖨️ Imprimir</button>
+      <button type="button" id="est-email">📧 Email (PDF)</button>
+      <button type="button" id="est-wa">💬 WhatsApp</button>
       <button type="button" id="est-copy" data-i18n="copy">📋 Copiar texto</button>
     </div>
     <div id="estimate-view" hidden></div>
@@ -939,7 +969,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           brand_sub: "Legra's Outdoor Systems · A division of Legra's C & D LLC",
           h1: "Calculadora de Cercas de Metal — Vendedor",
           head_p: "Arma la cerca de tu cliente con la tarifa estándar de Legra's, agrega tu markup y genera sus documentos al instante.",
-          client_info: "Información del cliente", client_name: "Nombre del cliente", blink_l: "¡Conoce el pre-estimado de tu cerca en solo 5 a 7 minutos!", client_name_ph: "Nombre y apellido",
+          client_info: "Información del cliente", client_name: "Nombre del cliente", c_first: "Nombre *", c_last: "Apellido *", c_street: "Dirección *", c_city: "Ciudad *", c_state: "Estado *", c_zip: "ZIP *", client_phone: "Teléfono *", client_email: "Email *",  blink_l: "¡Conoce el pre-estimado de tu cerca en solo 5 a 7 minutos!", client_name_ph: "Nombre y apellido",
           client_contact: "Teléfono / Email", date: "Fecha", project_address: "Dirección del proyecto",
           project_address_ph: "Calle, ciudad, TX", project_title: "Título del proyecto", project_title_def: "",
           estimate_no: "No. de estimado", fence_data: "Datos de la cerca", feet: "Pies lineales de cerca", feet_suffix: "pies",
@@ -972,7 +1002,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           expenses_l: "Gastos", expenses_sub: "Materiales + mano de obra interna + permisos + impuestos",
           box_profit_l: "Ganancia", deposit_l: "Anticipo (50%)", labor_group: "Mano de obra y costos",
           profit_note: "Total − materiales − permisos − impuestos − días de trabajo pagados. No aparece en el presupuesto del cliente.",
-          btn_contractor: "💼 Presupuesto vendedor-cliente", btn_client: "📄 Presupuesto oficial (cliente)", extra_l: "Markup extra", extra_hint: "Tu markup se suma al precio base: tarifa estándar de $32 por pie lineal + $250 por portón.", extra_note: "El precio base ya sale de la tarifa estándar de Legra's. Tu ganancia es únicamente el markup extra que agregues.", gain_l: "Tu ganancia (markup extra)", doc_seller: "PRESUPUESTO VENDEDOR-CLIENTE", sell_base: "Precio base", sell_final: "Precio de venta al cliente", desc_t: "Descripción del proyecto", po_seller_note: "Documento interno de materiales, sin precios.", rate_l: "Tarifa estándar de Legra's: $32 por pie lineal + $250 por portón. Días de labor automáticos: 1 por cada 80 pies.", cat_colors: "📖 Catálogo de colores",
+          btn_contractor: "💼 Presupuesto vendedor-cliente", btn_client: "📄 Presupuesto oficial (cliente)", extra_l: "Markup extra", extra_hint: "Tu markup se suma al precio base: tarifa estándar de $32 por pie lineal + $250 por portón.", extra_note: "El precio base ya sale de la tarifa estándar de Legra's. Tu ganancia es únicamente el markup extra que agregues.", gain_l: "Tu ganancia (markup extra)", adj_pct_l: "Ajustar por porcentaje (%)", adj_amt_l: "Ajustar por ganancia ($)", doc_seller: "PRESUPUESTO VENDEDOR-CLIENTE", sell_base: "Precio base", sell_final: "Precio de venta al cliente", desc_t: "Descripción del proyecto", po_seller_note: "Documento interno de materiales, sin precios.", rate_l: "Tarifa estándar de Legra's: $32 por pie lineal + $250 por portón. Días de labor automáticos: 1 por cada 80 pies.", cat_colors: "📖 Catálogo de colores",
           footer: "Cercas de metal DuraFence con instalación profesional. Houston / Katy, Texas.",
           back: "← Volver a la calculadora", print: "🖨️ Imprimir / Guardar PDF", copy: "📋 Copiar texto",
           copied: "¡Copiado!", day: "día", days_pl: "días",
@@ -1022,7 +1052,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           brand_sub: "Legra's Outdoor Systems · A division of Legra's C & D LLC",
           h1: "Metal Fence Calculator — Seller",
           head_p: "Build your client's fence at Legra's standard rate, add your markup and generate their documents instantly.",
-          client_info: "Client information", client_name: "Client name", blink_l: "Get your fence pre-estimate in just 5 to 7 minutes!", client_name_ph: "Full name",
+          client_info: "Client information", client_name: "Client name", c_first: "First name *", c_last: "Last name *", c_street: "Address *", c_city: "City *", c_state: "State *", c_zip: "ZIP *", client_phone: "Phone *", client_email: "Email *",  blink_l: "Get your fence pre-estimate in just 5 to 7 minutes!", client_name_ph: "Full name",
           client_contact: "Phone / Email", date: "Date", project_address: "Project address",
           project_address_ph: "Street, city, TX", project_title: "Project title", project_title_def: "",
           estimate_no: "Estimate No.", fence_data: "Fence details", feet: "Linear feet of fence", feet_suffix: "ft",
@@ -1055,7 +1085,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           expenses_l: "Expenses", expenses_sub: "Materials + internal labor + permits + taxes",
           box_profit_l: "Profit", deposit_l: "Deposit (50%)", labor_group: "Labor & costs",
           profit_note: "Total − materials − permits − taxes − paid work days. Not shown on the client estimate.",
-          btn_contractor: "💼 Seller–client estimate", btn_client: "📄 Official estimate (client)", extra_l: "Extra markup", extra_hint: "Your markup is added to the base price: standard rate of $32 per linear foot + $250 per gate.", extra_note: "The base price already comes from Legra's standard rate. Your profit is only the extra markup you add.", gain_l: "Your profit (extra markup)", doc_seller: "SELLER–CLIENT ESTIMATE", sell_base: "Base price", sell_final: "Sale price to the client", desc_t: "Project description", po_seller_note: "Internal materials document, no prices.", rate_l: "Legra's standard rate: $32 per linear foot + $250 per gate. Automatic labor days: 1 per 80 feet.", cat_colors: "📖 Color catalog",
+          btn_contractor: "💼 Seller–client estimate", btn_client: "📄 Official estimate (client)", extra_l: "Extra markup", extra_hint: "Your markup is added to the base price: standard rate of $32 per linear foot + $250 per gate.", extra_note: "The base price already comes from Legra's standard rate. Your profit is only the extra markup you add.", gain_l: "Your profit (extra markup)", adj_pct_l: "Adjust by percentage (%)", adj_amt_l: "Adjust by profit ($)", doc_seller: "SELLER–CLIENT ESTIMATE", sell_base: "Base price", sell_final: "Sale price to the client", desc_t: "Project description", po_seller_note: "Internal materials document, no prices.", rate_l: "Legra's standard rate: $32 per linear foot + $250 per gate. Automatic labor days: 1 per 80 feet.", cat_colors: "📖 Color catalog",
           footer: "DuraFence metal fences with professional installation. Houston / Katy, Texas.",
           back: "← Back to calculator", print: "🖨️ Print / Save PDF", copy: "📋 Copy text",
           copied: "Copied!", day: "day", days_pl: "days",
@@ -1369,7 +1399,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       bdHead.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bdToggle(); } });
 
       // ===== v4: datos del cliente progresivos =====
-      var CF_STEPS = ["client-name", "client-contact", "estimate-date", "project-address", "project-title", "estimate-no"];
+      var CF_STEPS = ["client-firstname", "client-lastname", "client-phone", "client-email", "estimate-date", "addr-street", "addr-city", "addr-state", "addr-zip", "project-title", "estimate-no"];
       var CF_WRAP = { "client-contact": "cf-contact", "estimate-date": "cf-date", "project-address": "cf-address", "project-title": "cf-title", "estimate-no": "cf-no" };
       var CF_DONE = {};
       function clientReveal() {
@@ -1378,7 +1408,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (CF_DONE[wid]) continue;
           var prev = el(CF_STEPS[i - 1]);
           if (prev && prev.value.trim() !== "") {
-            el(wid).classList.remove("cf-more");
+            var wEl = wid ? el(wid) : null;
+            if (wEl) wEl.classList.remove("cf-more");
             CF_DONE[wid] = true;
           } else break;
         }
@@ -1398,10 +1429,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
       applyLang();
       function clientInfo() {
+        var fn = el("client-firstname").value.trim(), ln = el("client-lastname").value.trim();
+        var ph = el("client-phone").value.trim(), em = el("client-email").value.trim();
+        var addr = [el("addr-street").value.trim(), el("addr-city").value.trim(), (el("addr-state").value.trim() + " " + el("addr-zip").value.trim()).trim()].filter(Boolean).join(", ");
         return {
-          name: el("client-name").value.trim(),
-          contact: el("client-contact").value.trim(),
-          address: el("project-address").value.trim(),
+          name: (fn + " " + ln).trim(), first: fn, last: ln,
+          phone: ph, email: em,
+          contact: [ph, em].filter(Boolean).join(" \u00b7 "),
+          address: addr,
           title: el("project-title").value.trim() || L("project_title_def"),
           no: el("estimate-no").value.trim(),
           date: el("estimate-date").value
@@ -1805,7 +1840,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
       function openEstimate(html, kind) {
         currentKind = kind;
-        el("est-po").hidden = (kind !== "seller");
         el("estimate-view").innerHTML = html;
         el("estimate-view").hidden = false;
         el("est-toolbar").hidden = false;
@@ -1840,7 +1874,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (currentKind === "seller") buildSellerPDF();
         else buildClientPDF();
       });
-      el("est-po").addEventListener("click", function () { buildSellerPOPDF(); });
     
       /* ===== v30: catalogos desde el manifiesto Media (panel) =====
          Respaldo: las fotos incrustadas. Solo se sustituye una foto si el
@@ -2004,6 +2037,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         return "LOSF1-" + b;
       }
 
+      var __fenceExtraPct = null; // GANANCIA AJUSTABLE: % vigente (admite decimales; el select solo pasos de 5)
       var __fBaseCalc = calculate;
       calculate = function () {
         var probe = __fBaseCalc();
@@ -2014,13 +2048,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var rate = feet > 0 ? (base - probe.subMaterials - probe.permits - probe.taxes) / feet : 0;
         el("labor").value = rate.toFixed(4);
         var r = __fBaseCalc();
-        var x = parseFloat((el("extra-sel") || {}).value || "0") || 0;
+        var x = (typeof __fenceExtraPct === "number") ? __fenceExtraPct : (parseFloat((el("extra-sel") || {}).value || "0") || 0);
         r.total = base;
         var fin = Math.round(base * (1 + x / 100) * 100) / 100;
         r.baseTotal = base; r.extraPct = x; r.total = fin; r.daysAuto = days;
         el("grand-total").textContent = fmt(fin);
         el("box-deposit").textContent = fmt(fin / 2);
         var sg = el("seller-gain"); if (sg) sg.textContent = fmt(fin - r.baseTotal);
+        if (typeof __syncGainInputs === "function") __syncGainInputs(r.baseTotal, x);
         el("grand-sub").textContent = feet > 0
           ? feet + (LANG === "es" ? " pies · " : " ft · ") + r.height + "' · " + fmt(fin / feet) + (LANG === "es" ? "/pie" : "/ft")
           : (LANG === "es" ? "Ingresa los pies lineales" : "Enter the linear feet");
@@ -2031,7 +2066,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         window.__lastOrderCode = fenceEncode(r);
         return r;
       };
-      var __xs = el("extra-sel"); if (__xs) __xs.addEventListener("change", recalc);
+      function setFenceExtra(v) {
+        v = parseFloat(v); if (isNaN(v)) v = 0;
+        v = Math.min(100, Math.max(0, v));
+        __fenceExtraPct = v;
+        var sx = el("extra-sel"); if (sx) sx.value = String(v);
+        recalc();
+      }
+      var __xs = el("extra-sel"); if (__xs) __xs.addEventListener("change", function () { setFenceExtra(parseFloat(this.value)); });
+      // ===== GANANCIA AJUSTABLE (Legra 2026-11-29): en el mismo paso del
+      // detalle, dos inputs sincronizados — por porcentaje (%) o por
+      // cantidad ($) tomada de la ganancia — y todo el presupuesto del
+      // cliente (total + anticipo) se recalcula al momento vía recalc().
+      function __syncGainInputs(base, pct) {
+        var r2 = function (v) { return Math.round(v * 100) / 100; };
+        var pIn = el("extra-pct-in"), aIn = el("extra-amt-in");
+        if (pIn && document.activeElement !== pIn) pIn.value = String(r2(pct || 0));
+        if (aIn && document.activeElement !== aIn) aIn.value = String(r2((base || 0) * (pct || 0) / 100));
+      }
+      var __gpIn = el("extra-pct-in"), __gaIn = el("extra-amt-in");
+      if (__gpIn) __gpIn.addEventListener("input", function () { var v = parseFloat(this.value); setFenceExtra(isNaN(v) ? 0 : v); });
+      if (__gaIn) __gaIn.addEventListener("input", function () {
+        var amt = parseFloat(this.value); if (isNaN(amt) || amt < 0) amt = 0;
+        var base = (typeof lastResult !== "undefined" && lastResult && lastResult.baseTotal) || 0;
+        if (base > 0) setFenceExtra(amt / base * 100);
+      });
 
       function sellerBudgetHTML() {
         var r = lastResult || calculate();
@@ -2150,7 +2209,7 @@ function __qBuildPayload(pdfs) {
     collection: __QUOTE_COLLECTION,
     code: window.__lastOrderCode || "",
     seller: sellerName,
-    client: c.name || "", phone: cs.phone, email: cs.email, address: c.address || "",
+    client: c.name || "", phone: cs.phone, email: cs.email, address: c.address || "", title: c.title || "",
     specs: __qSpecs(),
     total: total, financing: "", message: "",
     pdfs: pdfs || {}
@@ -2282,4 +2341,210 @@ function __qWrap(name) {
 
 </script><style>.homeBtn{position:fixed;top:10px;left:10px;z-index:99999;background:#062d23;color:#d7ac59;border:1.5px solid #d7ac59;border-radius:999px;padding:9px 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}@media print{.homeBtn{display:none!important}}</style>
 <a class="homeBtn" href="https://legra-outdoor-systems.com/">&#8592; Volver al inicio</a>
+<script>
+/* ===== Titulo automatico cercas: TITULO DEL PROYECTO AUTOMATICO (Legra, 2026-11-29) =====
+   El titulo se genera SOLO con el formato:
+     Metal Fence {I1}{I2} {YYYY-MM-DD} {HH:MM}   <- mismo formato que cocinas con prefijo Metal Fence (interpretacion a confirmar)
+   I1 = primera letra del nombre, I2 = primera letra del apellido (en
+   mayusculas, sin acentos); fecha y hora LOCALES del momento en que se
+   genera (se fijan cuando el titulo nace y no se mueven mientras se
+   edita). Se actualiza al escribir el nombre/apellido; sin nombre
+   completo el campo queda vacio (nada de titulos rotos). Si el usuario
+   escribe el titulo a mano, o llega uno cargado de un codigo, NO se
+   sobrescribe; si lo borra, vuelve el automatico. El numero EST-... no
+   se toca. El titulo viaja como siempre: va en el encabezado del
+   estimado (tabla de informacion) y en los PDF que se envian a la Base
+   de Quotes. */
+(function () {
+  "use strict";
+  var PREFIX = "Metal Fence";
+  function gel(id) { return document.getElementById(id); }
+  var pt = gel("project-title"); if (!pt) return;
+  var lastAuto = "", stamp = null, manual = false;
+  function clean(ch) { return ch ? ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() : ""; }
+  function ini(v) { v = (v || "").trim(); return v ? clean(v.charAt(0)) : ""; }
+  function ini2(v) { v = (v || "").trim(); return v.length > 1 ? clean(v.charAt(1)) : ini(v); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function initials() {
+    var f = gel("client-firstname"), l = gel("client-lastname");
+    if (f || l) { var a = ini(f && f.value), b = ini(l && l.value); return (a && b) ? a + b : ""; }
+    var n = gel("client-name"); if (!n) return "";
+    var w = (n.value || "").trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return "";
+    if (w.length === 1) return ini(w[0]) + ini2(w[0]);
+    return ini(w[0]) + ini(w[w.length - 1]);
+  }
+  function sync() {
+    if (manual) return;
+    if (pt.value && pt.value !== lastAuto) { manual = true; return; }
+    var ii = initials();
+    if (!ii) { if (pt.value) pt.value = ""; lastAuto = ""; stamp = null; return; }
+    if (!stamp) { var d = new Date(); stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+    lastAuto = PREFIX + " " + ii + " " + stamp;
+    if (pt.value !== lastAuto) pt.value = lastAuto;
+  }
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t || !t.id) return;
+    if (t.id === "project-title") {
+      manual = !!(t.value && t.value !== lastAuto);
+      if (!t.value) { manual = false; stamp = null; }
+      sync(); return;
+    }
+    if (t.id === "client-firstname" || t.id === "client-lastname" || t.id === "client-name") sync();
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && (t.id === "client-firstname" || t.id === "client-lastname" || t.id === "client-name")) sync();
+  });
+  sync();
+})();
+</script>
+
+<script>
+/* ===== v4.0.5 · FORMULARIO-PUERTA DEL CLIENTE + ACCIONES DEL DOCUMENTO =====
+   El formulario del cliente (primera tarjeta) se abre solo y funciona como
+   PUERTA: sin nombre, apellido, teléfono, email y dirección completos y
+   válidos, el resto de la calculadora queda bloqueado (inert + sin
+   eventos). Al completarlo se desbloquea y la tarjeta se colapsa con el
+   resumen; si un campo se invalida, vuelve el bloqueo. */
+(function(){
+  "use strict";
+  function el(id){ return document.getElementById(id); }
+  var F = ['client-firstname','client-lastname','client-phone','client-email','addr-street','addr-city','addr-state','addr-zip'];
+  function v(id){ var e = el(id); return e ? e.value.trim() : ''; }
+  function validField(id){
+    var x = v(id);
+    if (id === 'client-phone') { var d = x.replace(/\D/g, ''); return d.length === 10 || (d.length === 11 && d.charAt(0) === '1'); }
+    if (id === 'client-email') return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x);
+    if (id === 'addr-state') return /^[A-Za-z]{2}$/.test(x);
+    if (id === 'addr-zip') return /^\d{5}(-\d{4})?$/.test(x);
+    if (id === 'addr-street') return x.length >= 3;
+    return x.length >= 2;
+  }
+  function es(){ return (typeof LANG === 'undefined' || LANG === 'es'); }
+  function DL(a, b){ return es() ? a : b; }
+  var form = el('calc-form');
+  var gated = [];
+  ["fence", "results"].forEach(function(lab){
+    var sec = document.querySelector('section[aria-label="' + lab + '"]');
+    if (sec) gated.push(sec);
+  });
+  var wasValid = false;
+  function setGate(locked){
+    gated.forEach(function(e){
+      e.classList.toggle('gate-off', locked);
+      try { e.inert = locked; } catch (err) {}
+    });
+    var t = el('gateToggle');
+    if (t) t.textContent = locked ? '🔒' : (form && form.style.display === 'none' ? '▸' : '▾');
+  }
+  function syncGate(){
+    var okAll = true;
+    F.forEach(function(id){
+      var ok = validField(id), e = el(id);
+      if (e) e.classList.toggle('gate-bad', !ok && e.value.trim() !== '');
+      if (!ok) okAll = false;
+    });
+    var msg = el('gateMsg');
+    if (okAll) {
+      setGate(false);
+      var c = clientInfo();
+      var gs = el('gateSummary');
+      if (gs) gs.textContent = '· ' + c.name + ' · ' + c.title;
+      if (msg) { msg.textContent = DL('✔ Datos completos — la calculadora está desbloqueada.', '✔ Complete — the calculator is unlocked.'); msg.className = 'gate-msg ok'; }
+      if (!wasValid && form) { form.style.display = 'none'; var t2 = el('gateToggle'); if (t2) { t2.textContent = '▸'; t2.setAttribute('aria-expanded', 'false'); } }
+    } else {
+      setGate(true);
+      var gs2 = el('gateSummary'); if (gs2) gs2.textContent = '';
+      if (msg) { msg.textContent = DL('🔒 Completa la información del cliente para desbloquear la calculadora.', '🔒 Complete the client information to unlock the calculator.'); msg.className = 'gate-msg'; }
+      if (wasValid && form) { form.style.display = ''; var t3 = el('gateToggle'); if (t3) { t3.textContent = '▾'; t3.setAttribute('aria-expanded', 'true'); } }
+    }
+    wasValid = okAll;
+    return okAll;
+  }
+  F.forEach(function(id){ var e = el(id); if (e) e.addEventListener('input', syncGate); });
+  var gt = el('gateToggle');
+  if (gt) gt.addEventListener('click', function(){
+    if (!form) return;
+    if (!wasValid) { form.style.display = ''; return; }
+    var open = form.style.display !== 'none';
+    form.style.display = open ? 'none' : '';
+    gt.textContent = open ? '▸' : '▾';
+    gt.setAttribute('aria-expanded', String(!open));
+  });
+  var sa = el('cf-show-all'); if (sa) sa.style.display = 'none';
+  syncGate();
+
+  /* ---------- aviso flotante propio ---------- */
+  function toast2(msg){
+    var t = el('docToast');
+    if (!t) {
+      t = document.createElement('div'); t.id = 'docToast';
+      t.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0a2e23;color:#fff;padding:12px 18px;border-radius:10px;font-size:13.5px;max-width:92vw;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(t.__h); t.__h = setTimeout(function(){ t.style.display = 'none'; }, 7000);
+  }
+  function totalNow(){
+    try { if (typeof lastResult !== 'undefined' && lastResult && isFinite(lastResult.total)) return Math.round(lastResult.total * 100) / 100; } catch (e) {}
+    return 0;
+  }
+  function money(x){ return '$' + Number(x || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function docMsg(kind){
+    var c = clientInfo(), total = money(totalNow()), half = money(totalNow() / 2);
+    if (kind === 'whatsapp') {
+      return DL('Hola ' + c.name + ' 👋 Te comparto el estimado de tu proyecto "' + c.title + '" — total ' + total + '. Te adjunto el PDF con todos los detalles' + '' + '. El siguiente paso: confirmar el anticipo del 50% (' + half + ') para apartar tu fecha de instalación. ¡Gracias por confiar en Legra\'s Outdoor Systems! 📞 346-213-1203',
+                'Hi ' + c.name + ' 👋 I\'m sharing the estimate for your project "' + c.title + '" — total ' + total + '. I\'m attaching the PDF with all the details' + '' + '. Next step: confirm the 50% deposit (' + half + ') to reserve your installation date. Thank you for trusting Legra\'s Outdoor Systems! 📞 346-213-1203');
+    }
+    return {
+      subject: DL('Tu estimado de Legra\'s Outdoor Systems — ', 'Your estimate from Legra\'s Outdoor Systems — ') + c.title,
+      body: DL('Hola ' + c.name + ',\n\nTe compartimos el estimado de tu proyecto "' + c.title + '" por un total de ' + total + '. Adjunto encontrarás el documento completo con el resumen del proyecto, el alcance del trabajo, los materiales y especificaciones' + '' + '.\n\nEl siguiente paso es confirmar tu anticipo del 50% (' + half + ') para apartar tu fecha de instalación. Si tienes preguntas, llámanos al 346-213-1203.\n\n¡Gracias por confiar en Legra\'s Outdoor Systems!',
+               'Hi ' + c.name + ',\n\nWe are sharing the estimate for your project "' + c.title + '" for a total of ' + total + '. Attached you will find the complete document with the project summary, scope of work, materials and specifications' + '' + '.\n\nThe next step is to confirm your 50% deposit (' + half + ') to reserve your installation date. If you have any questions, call us at 346-213-1203.\n\nThank you for trusting Legra\'s Outdoor Systems!')
+    };
+  }
+  
+  /* ---------- acciones: email (PDF) y WhatsApp, con archivado ---------- */
+  function postDocs(extra, pdfs){
+    var c = clientInfo();
+    var p = { type: 'docs', origin: 'Vendedor', collection: __QUOTE_COLLECTION,
+      code: String(window.__lastOrderCode || ''), client: c.name, phone: c.phone || '', email: c.email || '',
+      address: c.address, title: c.title, total: totalNow(), pdfs: pdfs || {} };
+    if (extra) for (var k in extra) p[k] = extra[k];
+    __qPost(p);
+  }
+  var eb = el('est-email'), wb = el('est-wa');
+  if (eb) eb.addEventListener('click', function(){
+    var c = clientInfo();
+    if (!c.email) { toast2(DL('Falta el email del cliente en el formulario superior.', 'The client email is missing in the top form.')); return; }
+    var m = docMsg('email');
+    __qCapture(function(pdfs){
+      postDocs({ sendClientEmail: true, emailSubject: m.subject, emailBody: m.body }, pdfs);
+      toast2(DL('📧 Estimado archivado en el file del proyecto. El correo al cliente sale del servidor de Legra\'s: si Google pide la autorización de envío, queda pendiente de Legra.', '📧 Estimate archived to the project file. The client email is sent from Legra\'s server: if Google asks for send authorization, it stays pending on Legra.'));
+    });
+  });
+  if (wb) wb.addEventListener('click', function(){
+    var c = clientInfo();
+    __qCapture(function(pdfs){ postDocs(null, pdfs); });
+    var digits = (c.phone || '').replace(/\D/g, '');
+    if (digits.length === 10) digits = '1' + digits;
+    window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(docMsg('whatsapp')), '_blank');
+    try { buildClientPDF(); } catch (e) {}
+    toast2(DL('💬 WhatsApp abierto con el mensaje; el PDF del estimado se descargó para adjuntarlo en el chat y quedó archivado en el file del proyecto.', '💬 WhatsApp opened with the message; the estimate PDF was downloaded to attach in the chat and archived to the project file.'));
+  });
+
+})();
+</script>
+<style>
+.gate-off{opacity:.38!important;pointer-events:none!important;filter:saturate(.55)}
+.gate-msg{margin:10px 0 0;font-size:13px;color:#a33;font-weight:600}
+.gate-msg.ok{color:#1d7a3a}
+.field input.gate-bad{border:2px solid #d64541!important;background:#fdf0ef}
+#gateSummary{font-size:12.5px;color:#5a6a61;font-weight:600}
+.views3d-sec{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.views3d-sec figure{flex:1 1 30%;margin:0}
+.views3d-sec img{width:100%;border:1px solid #cfd8d2;border-radius:6px;display:block}
+.views3d-sec figcaption{text-align:center;font-weight:700;color:#0a2e23;margin-top:4px;font-size:12px}
+</style>
+
 </body></html>

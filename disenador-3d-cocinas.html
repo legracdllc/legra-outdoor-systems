@@ -286,6 +286,43 @@ body[data-step="5"] .stonepreview,body[data-step="6"] .stonepreview{display:bloc
   </div>
   <div class="phone"><span aria-hidden="true">📞</span><span>346-213-1203<small>HOUSTON · KATY, TX</small></span></div>
 </header>
+<div id="clientBar">
+  <button type="button" id="cbToggle" aria-expanded="true">
+    <span class="cb-tt">👤 <span data-i18n="cliTitle">Información del cliente</span></span>
+    <span id="cbSummary"></span>
+    <span id="cbState">🔒</span><span id="cbChev">▾</span>
+  </button>
+  <div id="cbBody">
+    <div class="cb-grid">
+      <label><span data-i18n="cliFirst">Nombre *</span><input id="client-firstname" autocomplete="off"></label>
+      <label><span data-i18n="cliLast">Apellido *</span><input id="client-lastname" autocomplete="off"></label>
+      <label><span data-i18n="cliPhone">Teléfono *</span><input id="client-phone" inputmode="tel" autocomplete="off"></label>
+      <label><span data-i18n="cliEmail">Email *</span><input id="client-email" inputmode="email" autocomplete="off"></label>
+      <label class="cb-wide"><span data-i18n="cliAddr">Dirección *</span><input id="addr-street" autocomplete="off" placeholder="Calle y número"></label>
+      <label><span data-i18n="cliCity">Ciudad *</span><input id="addr-city" autocomplete="off"></label>
+      <label class="cb-sm"><span data-i18n="cliState">Estado *</span><input id="addr-state" maxlength="2" autocomplete="off" placeholder="TX"></label>
+      <label class="cb-sm"><span data-i18n="cliZip">ZIP *</span><input id="addr-zip" inputmode="numeric" autocomplete="off" placeholder="77449"></label>
+    </div>
+    <p id="cbMsg"></p>
+  </div>
+</div>
+<style>
+#clientBar{background:#03211a;color:#eaf3ee;border-bottom:3px solid #d7ac59}
+#cbToggle{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;padding:9px 16px;cursor:pointer;font-size:14px;text-align:left}
+#cbToggle .cb-tt{font-weight:800;letter-spacing:.3px}
+#cbSummary{color:#cfe3d8;font-size:12.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cbBody{padding:2px 16px 12px}
+.cb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 12px}
+.cb-grid label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:#cfe3d8}
+.cb-grid input{padding:8px 10px;border:1.5px solid #33523f;border-radius:8px;background:#fff;color:#1c2420;font-size:13.5px;width:100%;box-sizing:border-box}
+.cb-grid input.cb-bad{border-color:#e0584d;background:#fdf0ef}
+.cb-grid .cb-wide{grid-column:span 2}
+#cbMsg{margin:9px 0 0;font-size:12.5px;color:#f3cf8a}
+#cbMsg.ok{color:#9fd8ae}
+.gate-off{opacity:.38!important;pointer-events:none!important;filter:saturate(.55)}
+@media (max-width:760px){.cb-grid{grid-template-columns:1fr 1fr}.cb-grid .cb-wide{grid-column:span 2}}
+html.viewmode #clientBar{display:none!important}
+</style>
 
 <nav class="steps" id="steps">
   <div class="step" data-step="1"><span class="n">1</span>Tipo</div>
@@ -505,6 +542,8 @@ body[data-step="5"] .stonepreview,body[data-step="6"] .stonepreview{display:bloc
       <div class="total"><span data-i18n="selTotalL">Total</span><b id="selTotal">$0.00</b></div>
       <div class="row"><span data-i18n="selDepL">Anticipo 50%</span><span id="selDep">$0.00</span></div>
       <div class="row" id="selVendRow" style="display:none"><span>💼 Tu ganancia · markup <span id="selVendPct">0</span>%</span><b id="selVendGain">$0.00</b></div>
+      <div class="row" id="selVendAdjPct" style="display:none"><span data-i18n="vendAdjPctL">Ajustar por %</span><span><input type="number" id="vend-pct-in" min="0" max="100" step="0.01" inputmode="decimal" style="width:84px;text-align:right"> %</span></div>
+      <div class="row" id="selVendAdjAmt" style="display:none"><span data-i18n="vendAdjAmtL">Ajustar por ganancia $</span><span>$ <input type="number" id="vend-amt-in" min="0" step="0.01" inputmode="decimal" style="width:96px;text-align:right"></span></div>
       <p class="note" data-i18n="selNote">Muestra — el precio final se calcula en la calculadora.</p>
     </section>
 </details>
@@ -737,6 +776,8 @@ var I18N = {
     msgMaxStorage: 'Máximo 3 módulos de almacenamiento por cocina.',
     msgFridgeMoved: 'El refrigerador se movió a {p} para no compartir espacio.',
     msgFridgeNoPos: 'No hay espacio libre al frente para el refrigerador en este tamaño.',
+    msgFridgeSink: '⚠️ No puedes poner un refrigerador debajo del sink.',
+    msgFridgeGrill: '⚠️ No puedes poner un refrigerador debajo del barbecue.',
     msgNoPos: 'No hay una posición libre al frente en este tamaño.',
     toastStone: 'Countertop actualizado: {x}', toastIslandStone: 'Piedra de la isla actualizada: {x}', toastPanel: 'Panel actualizado: {x}',
     ui: {
@@ -757,7 +798,7 @@ var I18N = {
       pane5Title:'Materiales', pane5Sub:'Piedra, panel y backsplash. Todo se refleja en la cocina al instante.',
       matStone:'Piedra · Countertop de cuarzo', matIslandStone:'Piedra de la isla · Cuarzo', matPanel:'Color de panel', matBs:'Backsplash (respaldo)', bsNone:'Ninguno',
       selTitle:'Tu selección actual', selTypeL:'Tipo', selEquipL:'Equipos', selStorageL:'Almacenamiento', selStoneL:'Countertop',
-      selIslandStoneL:'Piedra de la isla', selPanelL:'Panel', selBsL:'Backsplash', selTotalL:'Total', selDepL:'Anticipo 50%',
+      selIslandStoneL:'Piedra de la isla', selPanelL:'Panel', selBsL:'Backsplash', selTotalL:'Total', selDepL:'Anticipo 50%', vendAdjPctL:'Ajustar por %', vendAdjAmtL:'Ajustar por ganancia $',
       selNote:'Muestra — el precio final se calcula en la calculadora.',
       btnPrev:'← Anterior', btnNext:'Siguiente →', btnCta:'RECIBIR MI ESTIMADO',
       docBarTitle:'Documentos de esta configuración', docClient:'📄 Documento del cliente', docWO:'🔧 Orden de trabajo', docDet:'📋 Expediente detallado',
@@ -792,6 +833,8 @@ var I18N = {
     msgMaxStorage: 'Maximum 3 storage modules per kitchen.',
     msgFridgeMoved: 'The refrigerator moved to {p} so it does not share a slot.',
     msgFridgeNoPos: 'There is no free front space for the refrigerator at this size.',
+    msgFridgeSink: '⚠️ You cannot place a refrigerator under the sink.',
+    msgFridgeGrill: '⚠️ You cannot place a refrigerator under the barbecue.',
     msgNoPos: 'There is no free front position at this size.',
     toastStone: 'Countertop updated: {x}', toastIslandStone: 'Island stone updated: {x}', toastPanel: 'Panel updated: {x}',
     ui: {
@@ -812,7 +855,7 @@ var I18N = {
       pane5Title:'Materials', pane5Sub:'Stone, panel and backsplash. Everything shows on the kitchen instantly.',
       matStone:'Stone · Quartz countertop', matIslandStone:'Island stone · Quartz', matPanel:'Panel color', matBs:'Backsplash', bsNone:'None',
       selTitle:'Your current selection', selTypeL:'Type', selEquipL:'Equipment', selStorageL:'Storage', selStoneL:'Countertop',
-      selIslandStoneL:'Island stone', selPanelL:'Panel', selBsL:'Backsplash', selTotalL:'Total', selDepL:'Deposit 50%',
+      selIslandStoneL:'Island stone', selPanelL:'Panel', selBsL:'Backsplash', selTotalL:'Total', selDepL:'Deposit 50%', vendAdjPctL:'Adjust by %', vendAdjAmtL:'Adjust by profit $',
       selNote:'Sample — the final price is calculated in the calculator.',
       btnPrev:'← Back', btnNext:'Next →', btnCta:'GET MY ESTIMATE',
       docBarTitle:'Documents for this configuration', docClient:'📄 Client document', docWO:'🔧 Work order', docDet:'📋 Detailed file',
@@ -878,25 +921,34 @@ function freeFrontPos(pref){
   for (var i=0;i<order.length;i++) if (!frontPosTaken(order[i])) return order[i];
   return null;
 }
-/* posición libre PARA EL REFRIGERADOR: además del frente, el slot no
-   puede tener grill ni estufa arriba (la regla de Legra) */
+/* v3.22 · REGLA DEL REFRI (dictado de Legra): el refrigerador NO puede
+   quedar debajo del sink ni del grill/barbecue. Posiciones VÁLIDAS:
+   debajo del cooktop o bajo un tramo de piedra sin nada arriba.
+   fridgeBlockedAt devuelve qué lo bloquea en esa posición. */
+function fridgeBlockedAt(p){
+  if (cfg.equip.sink.on && cfg.equip.sink.pos === p) return 'sink';
+  if (cfg.equip.grill.on && cfg.equip.grill.pos === p) return 'grill';
+  return null;
+}
+/* posición libre PARA EL REFRIGERADOR: frente libre y sin sink ni
+   grill arriba (debajo del cooktop SÍ es válido desde la v3.22) */
 function freeFridgePos(pref){
   var order = pref ? [pref, 'C', 'L', 'R'] : ['C', 'L', 'R'];
   for (var i=0;i<order.length;i++){
     var p = order[i];
     if (frontPosTaken(p)) continue;
-    if (cfg.equip.grill.on && cfg.equip.grill.pos === p) continue;
-    if (cfg.equip.cooktop.on && cfg.equip.cooktop.pos === p) continue;
+    if (fridgeBlockedAt(p)) continue;
     return p;
   }
   return null;
 }
-/* el refrigerador CEDE su slot al grill/estufa: se mueve a la primera
-   posición libre; devuelve true si se movió */
+/* el refrigerador CEDE su slot si quedó bajo el sink/grill o comparte
+   frente con un storage: se mueve a la primera posición válida;
+   devuelve true si se movió */
 function relocateFridge(){
   if (!cfg.equip.fridge.on) return false;
   var fp = cfg.equip.fridge.pos;
-  var clash = (cfg.equip.grill.on && cfg.equip.grill.pos === fp) || (cfg.equip.cooktop.on && cfg.equip.cooktop.pos === fp) || !!frontPosTaken(fp, 'fridge');
+  var clash = !!fridgeBlockedAt(fp) || !!frontPosTaken(fp, 'fridge');
   if (!clash) return false;
   var free = freeFridgePos();
   if (free){ cfg.equip.fridge.pos = free; return true; }
@@ -1179,16 +1231,11 @@ function buildCountertop(g, sm, stone, L){
     fill(px0, h[1], h[0], h[3], rest);
     fill(h[2], h[1], px1, h[3], rest);
   }
-  /* v24 · más de 8 ft: la encimera va en DOS piezas con su junta
-     visible al centro (la misma regla del precio: 2 countertops);
-     cada mitad rellena sus huecos y la veta continúa de una a otra */
-  if (L > 8){
-    var seamGap = 0.035;
-    fill(x0, z0, -seamGap / 2, z1, holes);
-    fill(seamGap / 2, z0, x1, z1, holes);
-  } else {
-    fill(x0, z0, x1, z1, holes);
-  }
+  /* v3.23 · la encimera se dibuja SIEMPRE como UNA sola pieza continua,
+     sin junta visible al centro (dictado de Legra): la regla de las
+     2 piezas en más de 8 ft se queda SOLO en el precio (countertopQty),
+     nunca en el dibujo. */
+  fill(x0, z0, x1, z1, holes);
 }
 /* v14 · posiciones de los OUTLETS (regla de Legra 2026-11-10): en el
    PUNTO MEDIO entre equipos de encimera adyacentes; con menos de 2
@@ -1327,7 +1374,26 @@ function buildKitchen(){
        cx = centro de su slot (se mueve I/C/D como los demás frentes) */
     var sg = new THREE.Group(); sg.name = 'storage-' + id;
     var st = storageById(id);
-    var h = st.hIn / 12, sCY = frontY0 + h / 2;   /* v3.21 · cada frente a su TAMAÑO REAL de producto (alto hIn de sus datos, NO la banda completa), apoyado en la MISMA línea base frontY0 de la v3.20 que comparte con el refri; sobre el frente se ve el panel, como en la cocina real (así era la v13) */
+    var h, sCY;
+    if (id === 'doblecajon'){
+      /* v3.22 · el DOBLE CAJÓN va ARRIBA (dictado de Legra): su borde
+         superior queda exactamente 10″ por debajo de la parte inferior
+         de la piedra (frontY1); su tamaño real no cambia (30 × 9.63″) */
+      h = st.hIn / 12; sCY = (frontY1 - 10 / 12) - h / 2;
+    } else {
+      /* v3.22 · TODOS los storages grandes con el MISMO ALTO de 21″ y
+         alineados (dictado de Legra con su foto de referencia:
+         «tienen que verse parecido a esto»): la parte de abajo queda
+         exactamente 4″ sobre el piso (y = 4″ desde el suelo en móvil,
+         modular y permanente) y el alto común es 21″ — el alto real de
+         catálogo de la doble puerta — así el tope queda a 25″ y las
+         unidades flotan sobre el frente con panel visible ARRIBA
+         (hasta el marco de la piedra) y ABAJO, como en la foto. Los
+         ANCHOS quedan en su tamaño real de la v3.21. (Ajuste de
+         especificación: NO llenan el frente hasta la piedra.) */
+      var stoY0 = 4 / 12;
+      h = 21 / 12; sCY = stoY0 + h / 2;
+    }
     B(sg, cx, sCY, 1.0, w + 0.07, h + 0.07, 0.03, reveal);                    /* junta oscura */
     B(sg, cx, sCY, 0.79, w, h, 0.44, steelD);                                 /* carcasa */
     var fm = storageFrontMaterial(id);
@@ -2099,7 +2165,17 @@ function freeTopPos(){
   for (var i=0;i<order.length;i++) if (!topPosTaken(order[i], null)) return order[i];
   return null;
 }
-function commit(){ syncUI(); render(); }
+/* v3.22 · red de seguridad: venga de donde venga la configuración
+   (botones o el espejo de la calculadora), el refri NUNCA se dibuja
+   bajo el sink ni el grill: si quedó ahí, se mueve a una posición
+   válida antes de sincronizar y dibujar */
+function fixFridge(){
+  if (cfg.equip.fridge.on && fridgeBlockedAt(cfg.equip.fridge.pos)){
+    var fp = freeFridgePos();
+    if (fp) cfg.equip.fridge.pos = fp;
+  }
+}
+function commit(){ fixFridge(); syncUI(); render(); }
 
 function goToStep(n){
   n = Math.max(1, Math.min(6, n));
@@ -2183,63 +2259,54 @@ function toggleEquip(key){
   }
   if (key === 'fridge'){
     /* v13 · el refrigerador nace en el CENTRO (su posición guardada
-       por defecto) y NUNCA comparte slot con el grill/estufa ni con
-       un storage: si el centro está ocupado, va a la posición libre */
-    var clashF = (cfg.equip.grill.on && cfg.equip.grill.pos === e.pos) || (cfg.equip.cooktop.on && cfg.equip.cooktop.pos === e.pos) || !!frontPosTaken(e.pos, 'fridge');
+       por defecto). v3.22 · si el centro está bajo el sink o el grill
+       (prohibido) o lo ocupa un storage al frente, va a la posición
+       válida libre; bajo el cooktop SÍ puede nacer */
+    var clashF = !!fridgeBlockedAt(e.pos) || !!frontPosTaken(e.pos, 'fridge');
     if (clashF){
       var fp = freeFridgePos('C');
       if (fp){ e.pos = fp; msg = fmt(T('msgFridgeMoved'), {p: posName(fp)}); }
       else { e.on = false; commit(); notify(T('msgFridgeNoPos')); return; }
     }
   } else if (TOPKEYS.indexOf(key) >= 0){
-    /* si el equipo nuevo cae en el slot del refrigerador, el refri se mueve */
+    /* si el equipo nuevo cae en el slot del refrigerador, el refri se
+       mueve; v3.22 · si el equipo es el sink o el grill y el refri no
+       tiene a dónde ir, el equipo NO se enciende ahí (el refri nunca
+       queda bajo el sink ni el grill) */
+    var wasOnFridge = cfg.equip.fridge.on && cfg.equip.fridge.pos === e.pos;
     if (relocateFridge()) msg = fmt(T('msgFridgeMoved'), {p: posName(cfg.equip.fridge.pos)});
+    else if ((key === 'sink' || key === 'grill') && wasOnFridge){
+      e.on = false;
+      commit();
+      notify(key === 'sink' ? T('msgFridgeSink') : T('msgFridgeGrill'));
+      return;
+    }
   }
   commit();
   if (msg) notify(msg);
 }
 function setPos(key, pos){
   if (key === 'fridge'){
-    /* v14 · el refrigerador SIEMPRE se mueve a I/C/D (orden de Legra
-       2026-11-10): si el slot destino lo ocupa el grill/la estufa o un
-       storage, INTERCAMBIAN posiciones — al final el refri nunca
-       comparte slot con el grill/la estufa ni con un storage, pero
-       el control ya no se traba en ninguna configuración */
+    /* v3.22 · REGLA DEL REFRI (dictado de Legra): el refri NO puede
+       quedar debajo del sink ni del grill/barbecue — esas posiciones
+       se BLOQUEAN con el aviso de incompatibilidad (el mismo criterio
+       de la calculadora del cliente). Debajo del cooktop SÍ puede ir,
+       y bajo un tramo de piedra sin nada arriba también. Si el frente
+       destino lo ocupa un storage, intercambian posiciones como antes.
+       (Sustituye la rotación de la v16, que dejaba el sink sobre el
+       refri.) */
     if (pos === cfg.equip.fridge.pos){ commit(); return; }
-    var oldPos = cfg.equip.fridge.pos;
-    /* v16 · foto de posiciones para la red de seguridad del final */
-    var snap = {}; TOPKEYS.concat(['fridge']).forEach(function(k){ snap[k] = cfg.equip[k].pos; });
-    var snapSt = cfg.storages.map(function(s){ return s.pos; });
-    var topK = (cfg.equip.grill.on && cfg.equip.grill.pos === pos) ? 'grill' : ((cfg.equip.cooktop.on && cfg.equip.cooktop.pos === pos) ? 'cooktop' : null);
-    if (topK){
-      /* v16 · ROTACIÓN DIRECTA (bloque 3): el grill/estufa desplazado
-         toma el slot superior que el refri deja libre; si ahí está el
-         sink, el sink rota al slot destino (el sink SÍ puede quedar
-         sobre el refri; el grill/estufa NO) y con un tercer equipo la
-         rotación es de 3 en cadena. El control ya no se traba nunca. */
-      var third = ['L','C','R'].filter(function(p){ return p !== oldPos && p !== pos; })[0];
-      var occ = topPosTaken(oldPos, null), thirdOcc = topPosTaken(third, null);
-      if (!occ){ cfg.equip[topK].pos = oldPos; }
-      else if (occ === 'sink'){ cfg.equip.sink.pos = pos; cfg.equip[topK].pos = oldPos; }
-      else if (!thirdOcc){ cfg.equip[topK].pos = third; }
-      else if (thirdOcc === 'sink'){ cfg.equip.sink.pos = pos; cfg.equip[occ].pos = third; cfg.equip[topK].pos = oldPos; }
-      else { var ftp = freeTopPos(); if (ftp) cfg.equip[topK].pos = ftp; }
+    var blockedBy = fridgeBlockedAt(pos);
+    if (blockedBy){
+      notify(blockedBy === 'sink' ? T('msgFridgeSink') : T('msgFridgeGrill'));
+      commit(); return;
     }
+    var oldPos = cfg.equip.fridge.pos;
     var stTaken = frontPosTaken(pos, 'fridge');
     if (stTaken){ var stSel = storageSel(stTaken); if (stSel) stSel.pos = oldPos; }
     cfg.equip.fridge.pos = pos;
-    /* v16 · invariante final: el refri nunca comparte slot con
-       grill/estufa (arriba) ni con un storage (frente); ante un estado
-       no previsto se revierte TODO el movimiento en vez de trabarse */
-    var badTop = (cfg.equip.grill.on && cfg.equip.grill.pos === pos) || (cfg.equip.cooktop.on && cfg.equip.cooktop.pos === pos);
-    if (badTop || frontPosTaken(pos, 'fridge')){
-      TOPKEYS.concat(['fridge']).forEach(function(k){ cfg.equip[k].pos = snap[k]; });
-      cfg.storages.forEach(function(s, ix){ s.pos = snapSt[ix]; });
-      notify(fmt(T('msgPosBusy'), {p: posName(pos).toLowerCase(), x: eqName(topK || 'fridge')}));
-      commit(); return;
-    }
     commit();
-    if (topK || stTaken) notify(fmt(T('msgFridgeMoved'), {p: posName(pos)}));
+    if (stTaken) notify(fmt(T('msgFridgeMoved'), {p: posName(pos)}));
     return;
   }
   var other = topPosTaken(pos, key);
@@ -2249,14 +2316,23 @@ function setPos(key, pos){
   }
   /* la guarda pregunta solo por el FRENTE: el slot que este equipo
      está dejando libre cuenta como hogar — relocateFridge() revisa
-     después con el layout final y freeFridgePos (sin grill/estufa) */
+     después con el layout final y freeFridgePos (sin sink/grill) */
   if (cfg.equip.fridge.on && cfg.equip.fridge.pos === pos && !freeFrontPos()){
     notify(fmt(T('msgPosBusy'), {p: posName(pos).toLowerCase(), x: eqName('fridge')}));
     commit(); return;
   }
+  var prevPos = cfg.equip[key].pos;
   cfg.equip[key].pos = pos;
   var msg = null;
   if (relocateFridge()) msg = fmt(T('msgFridgeMoved'), {p: posName(cfg.equip.fridge.pos)});
+  /* v3.22 · si el sink o el grill cayó sobre el refri y el refri no
+     tuvo a dónde moverse, el movimiento se REVIERTE con el aviso de
+     incompatibilidad: el refri nunca queda bajo el sink ni el grill */
+  if ((key === 'sink' || key === 'grill') && cfg.equip.fridge.on && cfg.equip.fridge.pos === pos){
+    cfg.equip[key].pos = prevPos;
+    notify(key === 'sink' ? T('msgFridgeSink') : T('msgFridgeGrill'));
+    commit(); return;
+  }
   commit();
   if (msg) notify(msg);
 }
@@ -2365,6 +2441,31 @@ function vendGanancia(){
   if (!VEND.activo) return 0;
   return Math.round((calcEstimate() - calcEstimateBase()) * 100) / 100;
 }
+/* ===== v3.23 · GANANCIA AJUSTABLE (dictado de Legra 2026-11-29): en el
+   resumen («Ver detalle»), junto a «Tu ganancia», el vendedor ajusta su
+   markup por porcentaje (%) o por cantidad ($) y todo el presupuesto del
+   cliente (total + anticipo) se recalcula al momento. El markup final es
+   el que viaja en el registro del estimado (markupPct / markupAmt). */
+function vendSetMarkup(v){
+  v = parseFloat(v); if (isNaN(v)) v = 0;
+  v = Math.min(100, Math.max(0, v));
+  VEND.markup = v; /* precisión completa, igual que las calculadoras: el redondeo a 2 decimales es solo de exhibición */
+  updateSelbox();
+}
+function vendSyncAdj(){
+  var pIn = document.getElementById('vend-pct-in'), aIn = document.getElementById('vend-amt-in');
+  if (pIn && document.activeElement !== pIn) pIn.value = String(Math.round(VEND.markup * 100) / 100);
+  if (aIn && document.activeElement !== aIn) aIn.value = String(Math.round(vendGanancia() * 100) / 100);
+}
+(function(){
+  var pIn = document.getElementById('vend-pct-in'), aIn = document.getElementById('vend-amt-in');
+  if (pIn) pIn.addEventListener('input', function(){ var v = parseFloat(this.value); vendSetMarkup(isNaN(v) ? 0 : v); });
+  if (aIn) aIn.addEventListener('input', function(){
+    var amt = parseFloat(this.value); if (isNaN(amt) || amt < 0) amt = 0;
+    var base = calcEstimateBase();
+    if (base > 0) vendSetMarkup(amt / base * 100);
+  });
+})();
 /* ===== v3.18 (corrección Legra 2026-11-29) =====
    Esquina por tipo: móvil 8 · modular 4 · permanente 4. T: con storage
    4×storage; sin storage: móvil 6 ft = 6 · ≥8 ft = 12; mod/perm la mitad.
@@ -2486,8 +2587,11 @@ function updateSelbox(){
   var vR = $('selVendRow');
   if (vR && VEND.activo) {
     vR.style.display = '';
-    $('selVendPct').textContent = VEND.markup;
+    $('selVendPct').textContent = Math.round(VEND.markup * 100) / 100;
     $('selVendGain').textContent = fmtMoney(vendGanancia());
+    var aP = $('selVendAdjPct'), aA = $('selVendAdjAmt');
+    if (aP) aP.style.display = ''; if (aA) aA.style.display = '';
+    if (typeof vendSyncAdj === 'function') vendSyncAdj();
     var bc = $('btnCta'); if (bc) bc.textContent = DL('📨 REGISTRAR ESTIMADO', '📨 REGISTER ESTIMATE');
   }
 }
@@ -2701,13 +2805,27 @@ function docCSS(){
     + '.foot{margin-top:18px;font-size:11px;color:#666;border-top:1px solid #ddd;padding-top:8px}'
     + '.internal{display:inline-block;background:#8c1d1d;color:#fff;font-weight:800;font-size:11px;border-radius:4px;padding:2px 8px;letter-spacing:.5px}'
     + '@page{margin:13mm}@media print{body{margin:0}.item{break-inside:avoid}}'
+    + '.doc-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}'
+    + '.doc-actions button{background:#0a2e23;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:12.5px}'
+    + '.views3d{display:flex;gap:10px;flex-wrap:wrap}.views3d figure{flex:1 1 30%;margin:0}.views3d img{width:100%;border:1px solid #cfd8d2;border-radius:6px;display:block}.views3d figcaption{text-align:center;font-weight:700;color:#0a2e23;margin-top:4px;font-size:12px}'
+    + 'ol.scope{padding-left:20px}ol.scope li{margin:0 0 6px;line-height:1.55}'
+    + '.thanks{background:#f2f6f3;border-left:4px solid #d7ac59;padding:10px 14px;border-radius:0 8px 8px 0}'
+    + '.disc{font-size:11.5px;color:#444;background:#faf8f2;border:1px solid #e5ddc8;border-radius:8px;padding:9px 12px}'
+    + '.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 34px;margin-top:8px}.sig .line{border-bottom:1.5px solid #333;height:34px;margin-bottom:5px}.sig{font-size:12px;color:#333}'
+    + '@media print{.doc-actions{display:none!important}.views3d figure{break-inside:avoid}}'
     + '</style>';
 }
 function docHead(title, internal){
   return '<!DOCTYPE html><html lang="' + LANG + '"><head><meta charset="utf-8"><title>' + esc(title) + '</title>' + docCSS() + '</head><body>'
     + '<div class="brand"><div class="bn">LEGRA’S <span>OUTDOOR SYSTEMS</span></div>'
     + '<div class="meta">' + docDate() + '<br>' + DL('Diseñador 3D de cocinas', 'Kitchen 3D Designer') + '</div></div>'
-    + '<h1>' + esc(title) + (internal ? ' &nbsp;<span class="internal">' + DL('INTERNO', 'INTERNAL') + '</span>' : '') + '</h1>';
+    + '<h1>' + esc(title) + (internal ? ' &nbsp;<span class="internal">' + DL('INTERNO', 'INTERNAL') + '</span>' : '') + '</h1>'
+    + '<div class="doc-actions"><button type="button" onclick="window.print()">🖨️ ' + DL('Imprimir', 'Print') + '</button>'
+    + (internal ? '' : '<button type="button" onclick="if(window.opener&&window.opener.__docSend)window.opener.__docSend(\'email\',window.__DOCKIND)">📧 ' + DL('Enviar por email (PDF)', 'Send by email (PDF)') + '</button>'
+    + '<button type="button" onclick="if(window.opener&&window.opener.__docSend)window.opener.__docSend(\'whatsapp\',window.__DOCKIND)">💬 ' + DL('Enviar por WhatsApp', 'Send by WhatsApp') + '</button>')
+    + '</div>'
+    + '<script>window.__DOCKIND="' + (window.__curDocKind || 'client') + '";</' + 'script>'
+    + docClientBlock();
 }
 function docSelTable(sel){
   var rows = [
@@ -2760,19 +2878,31 @@ function docItemsHTML(items, withCost){
   return h;
 }
 function docFoot(){
-  return '<div class="foot">' + DL('Generado desde el diseñador 3D de Legra’s Outdoor Systems · ', 'Generated from the Legra’s Outdoor Systems 3D designer · ') + docDate() + '</div></body></html>';
+  return docViewsHTML() + '<div class="foot">' + DL('Generado desde el diseñador 3D de Legra’s Outdoor Systems · ', 'Generated from the Legra’s Outdoor Systems 3D designer · ') + docDate() + '</div></body></html>';
 }
 
 /* ---------- (1) documento del cliente ---------- */
 function docClientHTML(){
   var sel = docSel(), items = docItems();
   var h = docHead(DL('Documento del cliente — Estimado de cocina exterior', 'Client document — Outdoor kitchen estimate'), false);
+  h += '<h2>' + DL('Resumen del proyecto', 'Project summary') + '</h2><p>' + docSummaryText(sel) + '</p>';
+  h += '<h2>' + DL('Descripción del proyecto', 'Project description') + '</h2><p>' + docDescText(sel) + '</p>';
   h += docSelTable(sel);
   h += docLayoutTable(items);
-  h += docItemsHTML(items, false);
-  h += '<div class="totals"><div class="grand">' + DL('Total del estimado: ', 'Estimate total: ') + fmtMoney(sel.total) + '</div>'
-    + '<div>' + DL('Anticipo 50%: ', 'Deposit 50%: ') + fmtMoney(sel.total / 2) + ' · ' + DL('Saldo 50% al terminar: ', 'Balance 50% on completion: ') + fmtMoney(sel.total / 2) + '</div></div>';
-  h += '<p class="sub" style="margin-top:10px">' + esc(T('selNote')) + '</p>';
+  h += docScopeHTML(sel);
+  h += '<h2>' + DL('Materiales y especificaciones', 'Materials & specifications') + '</h2>' + docItemsHTML(items, false);
+  h += '<h2>' + DL('Resumen de precio', 'Price summary') + '</h2><div class="totals">'
+    + '<div>' + DL('Materiales', 'Materials') + ': ' + DL('Incluido; sin desglose separado', 'Included; no separate breakdown') + '</div>'
+    + '<div>' + DL('Mano de obra', 'Labor') + ': ' + DL('Incluido; sin desglose separado', 'Included; no separate breakdown') + '</div>'
+    + '<div class="grand">' + DL('TOTAL DEL PROYECTO: ', 'TOTAL PROJECT PRICE: ') + fmtMoney(sel.total) + '</div>'
+    + '<div>' + DL('Anticipo (50%): ', 'Deposit (50%): ') + fmtMoney(sel.total / 2) + ' · ' + DL('Saldo al terminar (50%): ', 'Balance on completion (50%): ') + fmtMoney(sel.total / 2) + '</div></div>';
+  h += '<p class="disc">' + esc(docDisclosure()) + '</p>';
+  h += '<h2>' + DL('Gracias', 'Thank you') + '</h2><div class="thanks">' + esc(docThanks()) + '</div>';
+  h += '<h2>' + DL('Aceptación', 'Acceptance') + '</h2><div class="sig-grid">'
+    + '<div class="sig"><div class="line"></div>' + DL('Firma del cliente', 'Client signature') + '</div>'
+    + '<div class="sig"><div class="line"></div>' + DL('Firma del contratista', 'Contractor signature') + '</div>'
+    + '<div class="sig"><div class="line"></div>' + DL('Fecha', 'Date') + '</div>'
+    + '<div class="sig"><div class="line"></div>' + DL('Fecha', 'Date') + '</div></div>';
   return h + docFoot();
 }
 /* ---------- (2) orden de trabajo ---------- */
@@ -2817,12 +2947,13 @@ function docDetailedHTML(){
   h += '<table class="lines" style="margin-top:8px">'
     + '<tr><td>Subtotal</td><td class="n">' + fmtMoney(C.subtotal) + '</td></tr>'
     + '<tr><td>' + DL('Logística ', 'Logistics ') + PRICES.logisticsPct + '%</td><td class="n">' + fmtMoney(C.logistics) + '</td></tr>'
-    + (VEND.activo ? '<tr><td>' + DL('Markup del vendedor (', 'Seller markup (') + VEND.markup + '%) — ' + esc(VEND.vendedor) + '</td><td class="n">' + fmtMoney(vendGanancia()) + '</td></tr>' : '')
+    + (VEND.activo ? '<tr><td>' + DL('Markup del vendedor (', 'Seller markup (') + (Math.round(VEND.markup * 100) / 100) + '%) — ' + esc(VEND.vendedor) + '</td><td class="n">' + fmtMoney(vendGanancia()) + '</td></tr>' : '')
     + '<tr class="tot"><td>' + DL('TOTAL (= estimado del diseñador)', 'TOTAL (= designer estimate)') + '</td><td class="n">' + fmtMoney(VEND.activo ? calcEstimate() : C.total) + '</td></tr></table>';
   h += linesTable(C.lines.filter(function(x){ return x.po; }), DL('Órdenes de compra', 'Purchase orders'));
   return h + docFoot();
 }
 function openDoc(kind){
+  window.__curDocKind = kind;
   if (!cfg.sizeFt){ toast(DL('Primero elige el tamaño de la cocina (paso 2).', 'Choose the kitchen size first (step 2).')); return; }
   var html = kind === 'client' ? docClientHTML() : (kind === 'wo' ? docWorkOrderHTML() : docDetailedHTML());
   var w = window.open('', '_blank');
@@ -3160,6 +3291,7 @@ render();
   <div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:20px;color:#1c2420;max-height:92vh;overflow:auto">
     <h3 style="margin:0 0 2px;font-size:18px">📨 Registrar estimado</h3>
     <p id="vendRegSum" style="margin:0 0 12px;color:#5a6a61;font-size:13px"></p>
+    <p id="vrTitulo" style="margin:-6px 0 12px;color:#5a6a61;font-size:13px"></p>
     <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">Nombre del cliente *</label>
     <input id="vrNombre" style="width:100%;padding:10px;border:1px solid #cfd8d2;border-radius:8px" placeholder="Ej.: María González">
     <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">Teléfono *</label>
@@ -3180,14 +3312,36 @@ render();
 /* ===== v3.15 · registro del estimado del vendedor ===== */
 var VEND_RECEPTOR = "https://script.google.com/macros/s/AKfycbyfhzsyBcVwpVwXV0t9UfQIexUHCQKr_zMooFHzPofVZgV5usLDXZ77H4R5Sf7wytW0/exec";
 var vendSending = false;
+/* ===== v3.22 · TÍTULO AUTOMÁTICO DEL PROYECTO (dictado de Legra, el
+   mismo formato de las calculadoras): «Outdoor Kitchen» + iniciales
+   del cliente (primera letra del nombre y primera letra del apellido)
+   + fecha y hora locales → Outdoor Kitchen MG 2026-11-29 15:07.
+   Se genera con lo que haya: un solo nombre → una inicial; sin nombre
+   → sin iniciales; nunca rompe el flujo. Viaja en el payload como
+   `title`, el mismo campo que usa la calculadora del cliente. ===== */
+function vendProjectTitle(nombre){
+  var parts = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+  var ini = '';
+  if (parts.length) ini = parts[0].charAt(0).toUpperCase();
+  if (parts.length > 1) ini += parts[parts.length - 1].charAt(0).toUpperCase();
+  var d = new Date(), p2 = function(n){ return (n < 10 ? '0' : '') + n; };
+  return 'Outdoor Kitchen' + (ini ? ' ' + ini : '') + ' ' +
+    d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' +
+    p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+function vendTituloUpd(){
+  var t = document.getElementById('vrTitulo');
+  if (t) t.textContent = DL('Título del proyecto: ', 'Project title: ') + vendProjectTitle(document.getElementById('vrNombre').value);
+}
 function vendOpenReg(){
   if (!cfg.sizeFt) { toast(DL('Primero elige el tamaño de la cocina (paso 2).', 'Choose the kitchen size first (step 2).')); return; }
   var fin = calcEstimate(), gan = vendGanancia();
   document.getElementById('vendRegSum').textContent =
     DL('Vendedor: ', 'Seller: ') + VEND.vendedor + ' · ' +
     DL('Total para el cliente: ', 'Client total: ') + fmtMoney(fin) + ' · ' +
-    DL('Tu ganancia: ', 'Your profit: ') + fmtMoney(gan) + ' (markup ' + VEND.markup + '%)';
+    DL('Tu ganancia: ', 'Your profit: ') + fmtMoney(gan) + ' (markup ' + (Math.round(VEND.markup * 100) / 100) + '%)';
   document.getElementById('vrMsg').textContent = '';
+  vendTituloUpd();
   document.getElementById('vendReg').style.display = 'flex';
 }
 function vendCloseReg(){ document.getElementById('vendReg').style.display = 'none'; }
@@ -3211,7 +3365,8 @@ function vendSendReg(){
     DL('Piedra: ', 'Stone: ') + sel.stone, DL('Panel: ', 'Panel: ') + sel.panel, 'Backsplash: ' + sel.backsplash,
     DL('Equipos: ', 'Equipment: ') + document.getElementById('selEquip').textContent,
     DL('Almacenamiento: ', 'Storage: ') + document.getElementById('selStorage').textContent ].join('\n');
-  var payload = { type: 'quote', origin: 'Vendedor', collection: 'Cocinas', code: code,
+  var titulo = vendProjectTitle(nombre);   /* v3.22 · título automático del proyecto */
+  var payload = { type: 'quote', origin: 'Vendedor', collection: 'Cocinas', code: code, title: titulo,
     seller: VEND.vendedor, client: nombre, phone: tel, email: email, address: dir,
     specs: specs, total: fin, financing: '', message: '', pdfs: {},
     markupPct: VEND.markup, markupAmt: amt };
@@ -3228,6 +3383,7 @@ function vendSendReg(){
   });
 }
 document.getElementById('vrCancel').addEventListener('click', vendCloseReg);
+document.getElementById('vrNombre').addEventListener('input', vendTituloUpd);
 document.getElementById('vrSend').addEventListener('click', vendSendReg);
 document.getElementById('vendReg').addEventListener('click', function(e){ if (e.target === this) vendCloseReg(); });
 </script>
@@ -3276,6 +3432,12 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   window.addEventListener('message', function(e){
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.type === 'legra-view') apply(e.data.cfg);
+    if (e.data.type === 'legra-snap') {
+      try {
+        var vv = (typeof captureViews3D === 'function') ? captureViews3D() : null;
+        parent.postMessage({ type: 'legra-snap-result', views: vv }, location.origin);
+      } catch (err) {}
+    }
   });
   window.addEventListener('load', function(){
     try { parent.postMessage({ type: 'legra-view-ready' }, location.origin); } catch (e) {}
@@ -3351,5 +3513,285 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   (document.head || document.documentElement).appendChild(s);
 })();
 </script>
+
+<script>
+/* ===== v3.24 · FORMULARIO-PUERTA DEL CLIENTE + FULL ESTIMATE =====
+   El formulario del cliente va pegado a la franja superior, ABIERTO al
+   cargar, y funciona como PUERTA: sin nombre, apellido, teléfono, email y
+   dirección completos y válidos, la diseñadora queda bloqueada (inert +
+   sin eventos). Al completarlo se desbloquea y el formulario se colapsa
+   con el resumen; si un campo se invalida, vuelve el bloqueo. Lo escrito
+   alimenta el título automático, el registro (modal pre-llenado) y los
+   tres documentos. En modo vista (espejo) y embed no hay puerta. */
+(function(){
+  var ISVIEW = /[?&]view=1/.test(location.search) || /[?&]embed=1/.test(location.search);
+  var bar = document.getElementById('clientBar');
+  if (ISVIEW && bar) bar.style.display = 'none';
+  if (!bar && !ISVIEW) return;
+  try {
+    var K = {
+      cliTitle: ['Información del cliente', 'Client information'],
+      cliFirst: ['Nombre *', 'First name *'], cliLast: ['Apellido *', 'Last name *'],
+      cliPhone: ['Teléfono *', 'Phone *'], cliEmail: ['Email *', 'Email *'],
+      cliAddr: ['Dirección *', 'Address *'], cliCity: ['Ciudad *', 'City *'],
+      cliState: ['Estado *', 'State *'], cliZip: ['ZIP *', 'ZIP *']
+    };
+    if (typeof DICT !== 'undefined') for (var k in K) { DICT.es[k] = K[k][0]; DICT.en[k] = K[k][1]; }
+  } catch (e) {}
+  function $(id){ return document.getElementById(id); }
+  var F = ['client-firstname','client-lastname','client-phone','client-email','addr-street','addr-city','addr-state','addr-zip'];
+  function v(id){ var e = $(id); return e ? e.value.trim() : ''; }
+  function validField(id){
+    var x = v(id);
+    if (id === 'client-phone') { var d = x.replace(/\D/g, ''); return d.length === 10 || (d.length === 11 && d.charAt(0) === '1'); }
+    if (id === 'client-email') return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x);
+    if (id === 'addr-state') return /^[A-Za-z]{2}$/.test(x);
+    if (id === 'addr-zip') return /^\d{5}(-\d{4})?$/.test(x);
+    if (id === 'addr-street') return x.length >= 3;
+    return x.length >= 2;
+  }
+  window.desClient = function(){
+    var first = v('client-firstname'), last = v('client-lastname');
+    var addr = [v('addr-street'), v('addr-city'), (v('addr-state') + ' ' + v('addr-zip')).trim()].filter(Boolean).join(', ');
+    return { first: first, last: last, name: (first + ' ' + last).trim(),
+      phone: v('client-phone'), email: v('client-email'),
+      street: v('addr-street'), city: v('addr-city'), state: v('addr-state'), zip: v('addr-zip'),
+      address: addr };
+  };
+  window.desProjectTitle = function(){ return vendProjectTitle(window.desClient().name); };
+  window.captureViews3D = function(){
+    var cv = $('scene');
+    if (!cv || typeof drawFrame !== 'function' || typeof cam === 'undefined') return null;
+    var y0 = cam.yaw, p0 = cam.pitch, out = {};
+    var shots = [['front', 0, 0.16], ['iso', -0.62, 0.52], ['top', -0.62, 1.42]];
+    try {
+      for (var i = 0; i < shots.length; i++) {
+        cam.yaw = shots[i][1]; cam.pitch = shots[i][2]; drawFrame();
+        out[shots[i][0]] = cv.toDataURL('image/jpeg', 0.82);
+      }
+    } catch (e) { out = null; }
+    cam.yaw = y0; cam.pitch = p0;
+    try { drawFrame(); } catch (e) {}
+    if (out) window.__lastViews = out;
+    return out;
+  };
+  if (ISVIEW) return;
+  var gated = [];
+  ['steps','workspace','selBar','docBar'].forEach(function(id){ var e = $(id); if (e) gated.push(e); });
+  var bb = document.querySelector('.bottombar'); if (bb) gated.push(bb);
+  var wasValid = false;
+  function setGate(locked){
+    gated.forEach(function(e){
+      e.classList.toggle('gate-off', locked);
+      try { e.inert = locked; } catch (err) {}
+    });
+    $('cbState').textContent = locked ? '🔒' : '🔓';
+  }
+  function syncGate(){
+    var okAll = true;
+    F.forEach(function(id){
+      var ok = validField(id), e = $(id);
+      if (e) e.classList.toggle('cb-bad', !ok && e.value.trim() !== '');
+      if (!ok) okAll = false;
+    });
+    var c = window.desClient(), msg = $('cbMsg');
+    if (okAll) {
+      setGate(false);
+      $('cbSummary').textContent = c.name + ' · ' + c.phone + ' · ' + window.desProjectTitle();
+      msg.textContent = DL('✔ Datos completos — la diseñadora está desbloqueada.', '✔ Complete — the designer is unlocked.');
+      msg.className = 'ok';
+      if (!wasValid) { $('cbBody').style.display = 'none'; $('cbChev').textContent = '▸'; $('cbToggle').setAttribute('aria-expanded', 'false'); }
+    } else {
+      setGate(true);
+      $('cbSummary').textContent = '';
+      msg.textContent = DL('🔒 Completa la información del cliente para desbloquear la diseñadora.', '🔒 Complete the client information to unlock the designer.');
+      msg.className = '';
+      if (wasValid) { $('cbBody').style.display = ''; $('cbChev').textContent = '▾'; $('cbToggle').setAttribute('aria-expanded', 'true'); }
+    }
+    wasValid = okAll;
+    return okAll;
+  }
+  F.forEach(function(id){ var e = $(id); if (e) e.addEventListener('input', syncGate); });
+  $('cbToggle').addEventListener('click', function(){
+    if (!wasValid) { $('cbBody').style.display = ''; return; }
+    var b = $('cbBody'), open = b.style.display !== 'none';
+    b.style.display = open ? 'none' : '';
+    $('cbChev').textContent = open ? '▸' : '▾';
+    $('cbToggle').setAttribute('aria-expanded', String(!open));
+  });
+  syncGate();
+
+  /* Modo vendedor: la orden de trabajo y el expediente son internos —
+     el vendedor no los ve (se siguen generando en silencio al archivar). */
+  if (typeof VEND !== 'undefined' && VEND.activo) {
+    ['btnDocWO','btnDocDet'].forEach(function(id){ var b = $(id); if (b) b.style.display = 'none'; });
+  }
+
+  /* ---------- captura de las 3 vistas del 3D de ESTA configuración ---------- */
+  window.docViewsHTML = function(){
+    var vw = window.__lastViews || window.captureViews3D();
+    if (!vw || !vw.front) return '';
+    function fig(src, cap){ return '<figure><img src="' + src + '" alt="' + cap + '"><figcaption>' + cap + '</figcaption></figure>'; }
+    return '<h2>' + DL('Vistas 3D de tu cocina', '3D views of your kitchen') + '</h2><div class="views3d">'
+      + fig(vw.front, DL('Frontal', 'Front')) + fig(vw.iso, DL('Isométrica', 'Isometric')) + fig(vw.top, DL('Superior', 'Top')) + '</div>';
+  };
+
+  /* ---------- bloque de info del estimado (cliente + título) ---------- */
+  window.docClientBlock = function(){
+    var c = window.desClient();
+    var rows = [[DL('Proyecto', 'Project'), window.desProjectTitle()]];
+    if (c.name) rows.push([DL('Cliente', 'Client'), c.name]);
+    if (c.phone) rows.push([DL('Teléfono', 'Phone'), c.phone]);
+    if (c.email) rows.push(['Email', c.email]);
+    if (c.address) rows.push([DL('Dirección', 'Address'), c.address]);
+    if (typeof VEND !== 'undefined' && VEND.activo && VEND.vendedor) rows.push([DL('Vendedor', 'Sales associate'), VEND.vendedor]);
+    var h = '<h2>' + DL('Información del estimado', 'Estimate information') + '</h2><table class="kv">';
+    rows.forEach(function(r){ h += '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; });
+    return h + '</table>';
+  };
+
+  /* ---------- textos del formato permanente (de la calculadora del cliente) ---------- */
+  window.docDisclosure = function(){ return LANG === 'es' ? "Este es un estimado general generado en l\u00ednea. El precio final puede variar seg\u00fan las caracter\u00edsticas espec\u00edficas de cada trabajo, las condiciones del sitio y las medidas exactas verificadas en la visita. El precio definitivo se confirma por escrito antes de firmar el contrato." : "This is a general estimate generated online. The final price may vary depending on the specific characteristics of each job, site conditions, and the exact measurements verified during the visit. The definitive price is confirmed in writing before signing the contract."; };
+  window.docThanks = function(){ return LANG === 'es' ? "\u00a1Gracias por confiar en Legra's Outdoor Systems! Nos especializamos en brindar un servicio personalizado donde la calidad, la elegancia y la confianza son los pilares de nuestra compa\u00f1\u00eda." : "\u00a1Gracias por confiar en Legra's Outdoor Systems! Nos especializamos en brindar un servicio personalizado donde la calidad, la elegancia y la confianza son los pilares de nuestra compa\u00f1\u00eda."; };
+  window.docSummaryText = function(sel){
+    var c = window.desClient();
+    var t = DL('Cocina exterior ', 'Outdoor kitchen — ') + sel.type + ' ' + sel.sizeFt + ' ft'
+      + (sel.island ? DL(' con isla de ', ' with a ') + sel.islandFt + ' ft' : '')
+      + DL(' — proyecto ', ' — project ') + window.desProjectTitle();
+    if (c.address) t += DL(' ubicado en ', ' located at ') + c.address;
+    return esc(t) + '.';
+  };
+  window.docDescText = function(sel){
+    var nSto = (typeof cfg !== 'undefined' && cfg.storages) ? cfg.storages.length : 0;
+    var eqNames = { grill: DL('parrilla', 'grill'), cooktop: DL('estufa', 'cooktop'), sink: DL('fregadero', 'sink'), faucet: DL('llave', 'faucet'), fridge: DL('refrigerador', 'refrigerator'), outlet: DL('toma corriente', 'power outlet') };
+    var eqs = [];
+    if (typeof cfg !== 'undefined') {
+      ['grill','cooktop','sink','fridge'].forEach(function(k){ if (cfg.equip[k] && cfg.equip[k].on) eqs.push(eqNames[k]); });
+      if (cfg.equip.sink && cfg.equip.sink.on) eqs.push(eqNames.faucet);
+      if (cfg.equip.outlets && cfg.equip.outlets.on) eqs.push(eqNames.outlet);
+    }
+    var t;
+    if (LANG === 'es') {
+      t = 'Cocina exterior ' + sel.type.toLowerCase() + ' de ' + sel.sizeFt + '′ construida 100% en aluminio estructural: no se oxida, no se pudre y no la atacan las termitas. ';
+      t += 'Paneles exteriores aislados con acabado ' + sel.panel + ', de alta calidad, hechos para vivir a la intemperie y resistir el sol, la lluvia y la humedad. ';
+      t += 'Encimera de ' + sel.stone + ' de alta calidad, resistente y de larga duración. ';
+      if (nSto > 0) t += 'Incluye ' + nSto + (nSto === 1 ? ' módulo' : ' módulos') + ' de almacenamiento de acero inoxidable. ';
+      if (sel.island) t += 'Incluye además una isla de ' + sel.islandFt + '′ con la misma construcción en aluminio y su propia encimera de piedra (' + sel.islandStone + '). ';
+      if (eqs.length) t += 'Equipada con ' + eqs.join(', ') + ', todo de grado exterior. ';
+      t += 'Todos los materiales son para exposición a los elementos, de bajo mantenimiento y larga vida útil: una cocina de alta calidad, hecha para disfrutarse por muchos años.';
+    } else {
+      t = sel.type + ' outdoor kitchen, ' + sel.sizeFt + '′, built 100% with structural aluminum: it will not rust, rot, or be attacked by termites. ';
+      t += 'Insulated exterior panels with a ' + sel.panel + ' finish, high quality, made to live outdoors and withstand sun, rain, and humidity. ';
+      t += 'High-quality ' + sel.stone + ' countertop: durable and long-lasting. ';
+      if (nSto > 0) t += 'Includes ' + nSto + ' stainless-steel storage ' + (nSto === 1 ? 'module. ' : 'modules. ');
+      if (sel.island) t += 'It also includes a ' + sel.islandFt + '′ island with the same aluminum construction and its own stone countertop (' + sel.islandStone + '). ';
+      if (eqs.length) t += 'Equipped with ' + eqs.join(', ') + ', all outdoor grade. ';
+      t += 'All materials are made for exposure to the elements, low maintenance and long-lasting: a high-quality kitchen, made to be enjoyed for many years.';
+    }
+    return esc(t);
+  };
+  window.docScopeHTML = function(sel){
+    var items = [];
+    items.push('<strong>' + DL('Tipo de cocina:', 'Kitchen type:') + '</strong> ' + esc(sel.type) + ' ' + sel.sizeFt + ' ft' + (sel.island ? DL(', con isla de ', ', with a ') + sel.islandFt + ' ft' : '') + '.');
+    items.push('<strong>' + DL('Estructura y paneles:', 'Frame & panels:') + '</strong> ' + DL('framing de aluminio estructural con paneles exteriores ', 'structural aluminum framing with exterior panels ') + esc(sel.panel) + ' · backsplash: ' + esc(sel.backsplash) + '.');
+    items.push('<strong>' + DL('Piedra:', 'Stone:') + '</strong> ' + DL('countertop de ', 'countertop in ') + esc(sel.stone) + DL(' en una sola pieza continua', ' as one continuous piece') + (sel.island ? DL(' · isla: ', ' · island: ') + esc(sel.islandStone) : '') + '.');
+    var eq = $('selEquip') ? $('selEquip').textContent : '';
+    if (eq) items.push('<strong>' + DL('Equipos:', 'Equipment:') + '</strong> ' + esc(eq) + '.');
+    var st = $('selStorage') ? $('selStorage').textContent : '';
+    if (st) items.push('<strong>' + DL('Almacenamiento:', 'Storage:') + '</strong> ' + esc(st) + '.');
+    items.push('<strong>' + DL('Instalación.', 'Installation.') + '</strong> ' + DL('Ensamblaje del framing de aluminio, instalación de paneles, piedra, equipos y conexiones de plomería y electricidad según aplique.', 'Aluminum framing assembly, panel, stone and equipment installation, plus plumbing and electrical connections as applicable.'));
+    items.push('<strong>' + DL('Limpieza final.', 'Final cleanup.') + '</strong> ' + DL('Limpieza del área de trabajo y retiro de escombros.', 'Worksite cleanup and debris removal.'));
+    var h = '<h2>' + DL('Alcance del trabajo', 'Detailed Scope of Work') + '</h2><ol class="scope">';
+    items.forEach(function(it){ h += '<li>' + it + '</li>'; });
+    return h + '</ol>';
+  };
+
+  /* ---------- mensajes acompañantes (idioma del estimado) ---------- */
+  function money(x){ return (typeof fmtMoney === 'function') ? fmtMoney(x) : ('$' + Number(x).toFixed(2)); }
+  function docMsg(kind){
+    var c = window.desClient(), sel = docSel(), title = window.desProjectTitle();
+    var total = money(sel.total), half = money(sel.total / 2);
+    if (kind === 'whatsapp') {
+      return LANG === 'es'
+        ? 'Hola ' + c.name + ' 👋 Te comparto el estimado de tu proyecto "' + title + '" — total ' + total + '. Te adjunto el PDF con todos los detalles y las vistas 3D de tu cocina. El siguiente paso: confirmar el anticipo del 50% (' + half + ') para apartar tu fecha de instalación. ¡Gracias por confiar en Legra\'s Outdoor Systems! 📞 346-213-1203'
+        : 'Hi ' + c.name + ' 👋 I\'m sharing the estimate for your project "' + title + '" — total ' + total + '. I\'m attaching the PDF with all the details and the 3D views of your kitchen. Next step: confirm the 50% deposit (' + half + ') to reserve your installation date. Thank you for trusting Legra\'s Outdoor Systems! 📞 346-213-1203';
+    }
+    return {
+      subject: (LANG === 'es' ? 'Tu estimado de Legra\'s Outdoor Systems — ' : 'Your estimate from Legra\'s Outdoor Systems — ') + title,
+      body: LANG === 'es'
+        ? 'Hola ' + c.name + ',\n\nTe compartimos el estimado de tu proyecto "' + title + '" por un total de ' + total + '. Adjunto encontrarás el documento completo con el resumen del proyecto, el alcance del trabajo, los materiales y especificaciones, y las vistas 3D de tu cocina.\n\nEl siguiente paso es confirmar tu anticipo del 50% (' + half + ') para apartar tu fecha de instalación. Si tienes preguntas, llámanos al 346-213-1203.\n\n¡Gracias por confiar en Legra\'s Outdoor Systems!'
+        : 'Hi ' + c.name + ',\n\nWe are sharing the estimate for your project "' + title + '" for a total of ' + total + '. Attached you will find the complete document with the project summary, scope of work, materials and specifications, and the 3D views of your kitchen.\n\nThe next step is to confirm your 50% deposit (' + half + ') to reserve your installation date. If you have any questions, call us at 346-213-1203.\n\nThank you for trusting Legra\'s Outdoor Systems!'
+    };
+  }
+  function desCode(){
+    var fin = Math.round(calcEstimate() * 100) / 100, base = Math.round(calcEstimateBase() * 100) / 100;
+    var obj = { f: fin, b: base, x: (typeof VEND !== 'undefined' ? VEND.markup : 0), d: 'disenador3d', t: Date.now() };
+    return 'LOS1-' + btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function docsPayload(extra){
+    var c = window.desClient(), sel = docSel();
+    var p = { type: 'docs', origin: (typeof VEND !== 'undefined' && VEND.activo) ? 'Vendedor' : 'Disenador',
+      collection: 'Cocinas', code: desCode(), title: window.desProjectTitle(),
+      seller: (typeof VEND !== 'undefined' ? VEND.vendedor : '') || '',
+      client: c.name, phone: c.phone, email: c.email, address: c.address,
+      total: Math.round(sel.total * 100) / 100,
+      markupPct: (typeof VEND !== 'undefined' ? VEND.markup : 0),
+      docsHtml: { client: docClientHTML(), workOrder: docWorkOrderHTML(), detailed: docDetailedHTML() },
+      views: window.__lastViews || null };
+    if (extra) for (var k in extra) p[k] = extra[k];
+    return p;
+  }
+  function postDocs(p){
+    try {
+      fetch(VEND_RECEPTOR, { method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) });
+    } catch (e) {}
+  }
+  /* Archivado silencioso: al pedir el documento del cliente se generan y
+     guardan los TRES documentos en el file del proyecto (solo admin). */
+  window.__archiveDocs = function(){
+    window.captureViews3D();
+    postDocs(docsPayload(null));
+  };
+  var __od0 = openDoc;
+  openDoc = function(kind){ if (kind === 'client') setTimeout(window.__archiveDocs, 60); __od0(kind); };
+
+  /* ---------- acciones del documento (email / WhatsApp) ---------- */
+  window.__docSend = function(action, kind){
+    var c = window.desClient();
+    window.captureViews3D();
+    if (action === 'email') {
+      if (!c.email) { toast(DL('Falta el email del cliente en el formulario superior.', 'The client email is missing in the top form.')); return; }
+      var m = docMsg('email');
+      postDocs(docsPayload({ sendClientEmail: true, emailSubject: m.subject, emailBody: m.body }));
+      toast(DL('📧 Estimado archivado en el file del proyecto. El correo al cliente sale del servidor de Legra\'s: si Google pide la autorización de envío, queda pendiente de Legra.', '📧 Estimate archived to the project file. The client email is sent from Legra\'s server: if Google asks for send authorization, it stays pending on Legra.'));
+    } else if (action === 'whatsapp') {
+      postDocs(docsPayload(null));
+      var digits = c.phone.replace(/\D/g, '');
+      if (digits.length === 10) digits = '1' + digits;
+      var url = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(docMsg('whatsapp'));
+      window.open(url, '_blank');
+      toast(DL('💬 WhatsApp abierto con el mensaje y el estimado archivado en el file del proyecto. Adjunta en el chat el PDF del documento (Imprimir → Guardar como PDF).', '💬 WhatsApp opened with the message and the estimate archived to the project file. Attach the document PDF in the chat (Print → Save as PDF).'));
+    }
+  };
+
+  /* ---------- el modal de registro se pre-llena desde el formulario ---------- */
+  if (typeof vendOpenReg === 'function') {
+    var __vro0 = vendOpenReg;
+    vendOpenReg = function(){
+      var c = window.desClient();
+      var n = $('vrNombre'), t = $('vrTelefono'), e = $('vrEmail'), d = $('vrDireccion');
+      if (n) n.value = c.name;
+      if (t) t.value = c.phone;
+      if (e) e.value = c.email;
+      if (d) d.value = c.address;
+      __vro0();
+      if (typeof vendTituloUpd === 'function') vendTituloUpd();
+    };
+  }
+  if (typeof applyI18n === 'function') applyI18n();
+})();
+</script>
+
 </body>
 </html>
