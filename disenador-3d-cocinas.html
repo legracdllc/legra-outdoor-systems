@@ -3010,9 +3010,8 @@ render();
   document.documentElement.classList.add('viewmode');
   var st = document.createElement('style');
   st.textContent = '.optpanel{display:none!important}#docBar{display:none!important}.selbar{display:none!important}'
-    + 'html.viewmode body{height:100%!important;overflow:hidden!important}'
-    + 'html.viewmode .workspace{height:100%!important;overflow:hidden!important}'
-    + 'html.viewmode .viewer{flex:1 1 auto!important;min-height:0!important}';
+    + 'header{display:none!important}.steps{display:none!important}.bottombar{display:none!important}'
+    + '.floatctl{display:none!important}';
   document.head.appendChild(st);
   function apply(c){
     if (!c) return;
@@ -3028,6 +3027,7 @@ render();
       if (Array.isArray(c.storages)) cfg.storages = c.storages;
       if (c.equip) { for (var k in c.equip) { if (cfg.equip[k]) { for (var p in c.equip[k]) cfg.equip[k][p] = c.equip[k][p]; } } }
       if (c.models) { for (var m in c.models) { if (m in cfg.models) cfg.models[m] = c.models[m]; } }
+      if (typeof onResize3D === 'function') onResize3D();
       syncUI();
       render();
     } catch (e) {}
@@ -3038,6 +3038,7 @@ render();
   });
   window.addEventListener('load', function(){
     try { parent.postMessage({ type: 'legra-view-ready' }, location.origin); } catch (e) {}
+    setTimeout(function(){ try { if (typeof onResize3D === 'function') onResize3D(); render(); } catch (e) {} }, 60);
   });
 })();
 </script>
