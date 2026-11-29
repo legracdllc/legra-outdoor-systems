@@ -226,11 +226,6 @@
 .step-locked form{pointer-events:none}
 .three-col{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
 @media (max-width:720px){.three-col{grid-template-columns:1fr 1fr}}
-.addr-wrap{position:relative}
-.addr-sugg{position:absolute;left:0;right:0;top:100%;z-index:60;background:#fff;border:1.5px solid #004020;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
-.addr-sugg button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #e3e3e3;padding:9px 12px;font-size:.92rem;cursor:pointer;color:#222}
-.addr-sugg button:last-child{border-bottom:0}
-.addr-sugg button:hover{background:#f4faf6}
 </style>
 <div class="blink-banner" data-i18n="blink_l">¡Conoce el pre-estimado de tu cerca en solo 5 a 7 minutos!</div>
 
@@ -279,10 +274,9 @@
                 <label for="client-email" data-i18n="client_email">Email</label>
                 <input type="text" id="client-email" placeholder="cliente@email.com" autocomplete="email" />
               </div>
-            <div class="field cf-more addr-wrap" id="cf-street" style="margin-top:16px">
+            <div class="field cf-more" id="cf-street" style="margin-top:16px">
               <label for="addr-street" data-i18n="addr_street">Calle / Dirección</label> <span class="req-note" id="req-addr-street" data-i18n="req_field" style="display:none;color:#c0392b;font-weight:700;font-size:12px;margin-left:6px;">Requerido</span>
               <input type="text" id="addr-street" data-i18n-ph="addr_street_ph" placeholder="123 Main St" autocomplete="street-address" />
-              <div class="addr-sugg" id="addr-sugg" style="display:none"></div>
             </div>
             <div class="three-col">
               <div class="field cf-more" id="cf-city" style="margin-bottom:0">
@@ -1865,6 +1859,45 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         document.body.classList.remove("showing-est");
         window.scrollTo(0, 0);
       });
+      /* ---------- v4.0.3 (cercas): en la vista del estimado, el botón fijo
+         de arriba «Volver al inicio» se convierte en «Volver a la
+         calculadora»: en vez de navegar al inicio (lo que descargaba la
+         página y borraba todo el estado), regresa a la calculadora SIN
+         recargar — datos del cliente, pies, alto, color, portones y total
+         quedan intactos, igual que el botón Volver de la barra del
+         estimado. Fuera de la vista del estimado, el botón no cambia.
+         El botón fijo se inyecta DESPUÉS de este script, por eso se
+         inicializa al DOMContentLoaded. */
+      (function () {
+        function initHomeBtn() {
+          var homeBtn = document.querySelector(".homeBtn");
+          if (!homeBtn) return;
+          var homeHref = homeBtn.getAttribute("href");
+          var homeTxt = homeBtn.innerHTML;
+          function applyHomeBtn() {
+            if (document.body.classList.contains("showing-est")) {
+              homeBtn.innerHTML = "&#8592; " + (LANG === "en" ? "Back to the calculator" : "Volver a la calculadora");
+              homeBtn.setAttribute("href", "#volver-a-la-calculadora");
+            } else {
+              homeBtn.innerHTML = homeTxt;
+              homeBtn.setAttribute("href", homeHref);
+            }
+          }
+          new MutationObserver(applyHomeBtn).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+          ["lang-es", "lang-en"].forEach(function (id) {
+            var b = el(id); if (b) b.addEventListener("click", function () { setTimeout(applyHomeBtn, 60); });
+          });
+          homeBtn.addEventListener("click", function (e) {
+            if (!document.body.classList.contains("showing-est")) return;
+            e.preventDefault();
+            var back = el("est-back");
+            if (back) back.click();
+          });
+          applyHomeBtn();
+        }
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initHomeBtn);
+        else initHomeBtn();
+      })();
       el("est-print").addEventListener("click", function () { window.print(); });
       el("est-copy").addEventListener("click", function () {
         var t = el("estimate-view").innerText;
@@ -2167,74 +2200,6 @@ function __qStepGuard(e) {
   if (form) form.addEventListener("input", function () { __qStepSync(); });
   __qStepSync();
 })();
-// ===== v3.5: autocompletado de dirección (SIN clave) =====
-// Proveedor actual: Photon (photon.komoot.io, OpenStreetMap, CORS
-// abierto), sesgado a EE. UU. con bbox continental + sesgo a Houston y
-// filtro countrycode=US. Para cambiar a Google Places basta reescribir
-// ADDR_PROVIDER.search (Places Autocomplete + Place Details con una API
-// key con Places API habilitada) devolviendo {street, city, state, zip,
-// label}; la UI y el resto del flujo no cambian.
-var ADDR_PROVIDER = {
-  search: function (q, done) {
-    var url = "https://photon.komoot.io/api/?limit=6&lang=en&bbox=-125.0,24.0,-66.0,50.0&lat=29.7604&lon=-95.3698&q=" + encodeURIComponent(q);
-    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-      var out = [];
-      ((j && j.features) || []).forEach(function (f) {
-        var p = (f && f.properties) || {};
-        if (p.countrycode && p.countrycode !== "US") return;
-        var street = ((p.housenumber ? p.housenumber + " " : "") + (p.street || p.name || "")).trim();
-        if (!street) return;
-        var city = p.city || p.town || p.village || p.county || "";
-        out.push({
-          street: street, city: city, state: p.state || "", zip: p.postcode || "",
-          label: [street, city, p.state || "", p.postcode || ""].filter(Boolean).join(", ")
-        });
-      });
-      done(out);
-    }).catch(function () { done([]); });
-  }
-};
-(function __qAddrInit() {
-  var inp = __qEl("addr-street"), box = __qEl("addr-sugg");
-  if (!inp || !box) return;
-  var timer = null;
-  function hide() { box.style.display = "none"; box.innerHTML = ""; }
-  function fill(it) {
-    function set(id, v) {
-      var n = __qEl(id); if (!n) return;
-      n.value = v || "";
-      n.dispatchEvent(new Event("input", { bubbles: true }));
-      n.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    set("addr-street", it.street); set("addr-city", it.city);
-    set("addr-state", it.state); set("addr-zip", it.zip);
-    try { if (typeof clientRevealAll === "function") clientRevealAll(); } catch (e) {}
-    hide(); __qStepSync();
-  }
-  inp.addEventListener("input", function () {
-    if (timer) clearTimeout(timer);
-    var q = inp.value.trim();
-    if (q.length < 3) { hide(); return; }
-    timer = setTimeout(function () {
-      try {
-        ADDR_PROVIDER.search(q, function (items) {
-          if (!items || !items.length) { hide(); return; }
-          box.innerHTML = "";
-          items.forEach(function (it) {
-            var b = document.createElement("button");
-            b.type = "button"; b.textContent = it.label;
-            b.addEventListener("mousedown", function (ev) { ev.preventDefault(); fill(it); });
-            box.appendChild(b);
-          });
-          box.style.display = "";
-        });
-      } catch (e) { hide(); }
-    }, 300);
-  });
-  inp.addEventListener("blur", function () { setTimeout(hide, 200); });
-  document.addEventListener("click", function (e) { if (e.target !== inp && !box.contains(e.target)) hide(); });
-})();
-
 function __qSplitContact(v) { v = (v || "").trim(); if (v.indexOf("@") >= 0) return { phone: "", email: v }; return { phone: v, email: "" }; }
 function __qCodeObj() {
   try {
