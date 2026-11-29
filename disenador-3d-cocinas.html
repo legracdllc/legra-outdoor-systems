@@ -1306,7 +1306,7 @@ function buildKitchen(){
        cx = centro de su slot (se mueve I/C/D como los demás frentes) */
     var sg = new THREE.Group(); sg.name = 'storage-' + id;
     var st = storageById(id);
-    var h = st.hIn / 12, sCY = (id === 'doblecajon') ? (CT_TOP - 4 / 12 - h / 2) : (bodyBottom + 4 / 12 + h / 2);   /* v16 · alturas (bloque 5): base a 4\u2033 sobre la base del cuerpo; doble cajón: techo a 4\u2033 bajo la encimera */
+    var h = frontH, sCY = frontCY;   /* v3.20 · TODOS los frentes abarcan la MISMA banda vertical del cuerpo (frontY0→frontY1, entre el marco inferior y el superior), igual que el refri — fuera la regla v16 de la base a +4″ y el doble cajón colgado de la encimera */
     B(sg, cx, sCY, 1.0, w + 0.07, h + 0.07, 0.03, reveal);                    /* junta oscura */
     B(sg, cx, sCY, 0.79, w, h, 0.44, steelD);                                 /* carcasa */
     var fm = storageFrontMaterial(id);
@@ -1322,9 +1322,10 @@ function buildKitchen(){
   }
   function drawFridge(parent, cx, w){   /* v13 · cx = centro del slot: queda EXACTO bajo el equipo de ese slot */
     var fg = new THREE.Group(); fg.name = 'fridge'; fg.userData.kind = 'fridge';
-    /* v12.1 · refri MÁS BAJITO (dictado 10:12): ocupa el 86% del alto
-       del frente y arriba se ve el panel, como en sus cocinas reales */
-    var fH = frontH * 0.86, fY1 = frontY0 + fH, fCY = frontY0 + fH / 2;
+    /* v3.20 · el refri abarca la MISMA banda vertical completa que los
+       storages (frontY0→frontY1): se retira el 86% de la v12.1, que lo
+       dejaba más corto que los frentes de storage */
+    var fH = frontH, fY1 = frontY1, fCY = frontCY;
     var frameMat = cfg.models.fridge === 1 ? matBlackMetal() : matSteel(false);
     B(fg, cx, fCY, 1.0, w + 0.07, fH + 0.07, 0.03, reveal);
     B(fg, cx, fCY, 0.79, w, fH, 0.46, steelD);                                     // carcasa con volumen propio
@@ -1928,6 +1929,13 @@ function initThree(){
   applyEnvMap();
   onResize3D();
 }
+/* v3.20 · tope real de la cocina: la piedra, más el backsplash si lo
+   lleva (solo permanente/modular; la móvil no lleva) */
+function kitchenTopY(){
+  var t = CT_TOP;
+  if (cfg.backsplash > 0 && cfg.type !== 'movil') t += (cfg.backsplash === 4 ? 0.35 : 0.52);
+  return t;
+}
 function camDist(){
   var base = cfg.island ? 15.5 : 12.5;
   /* v3.13 · distancia de encaje: la cámara se abre lo necesario para que la
@@ -1940,6 +1948,14 @@ function camDist(){
       var fit = (L / 2 + 1.4) / hTan;
       if (cfg.island) fit *= 1.06;
       base = Math.max(base, Math.min(fit, 32));
+    /* v3.20 · encaje VERTICAL garantizado: la cocina COMPLETA (de las
+       ruedas al tope) cabe siempre con margen, sea cual sea el aspecto
+       del visor — la parte de abajo no se corta en ningún tamaño */
+    var vTan = Math.tan(camera.fov * Math.PI / 360);
+    var elV = Math.min(Math.abs(cam.pitch), 1.45);
+    var spanV = kitchenTopY() * Math.cos(elV) + (cfg.island ? 8.1 : 2.8) * Math.sin(elV);
+    var fitV = (spanV / 2 + 0.55) / vTan;
+    base = Math.max(base, Math.min(fitV, 34));
     }
   }
   return base / cam.zoom;
@@ -1947,7 +1963,7 @@ function camDist(){
 function drawFrame(){
   if (!scene || !camera) return;
   var az = cam.yaw, el = cam.pitch, d = camDist();
-  var tx = 0, ty = 1.45, tz = 2.6;
+  var tx = 0, ty = kitchenTopY() / 2, tz = 2.6;   /* v3.20 · el objetivo vertical es el centro real de la cocina (ruedas→tope) y no un 1.45 fijo: con backsplash la cocina ya no se va arriba del cuadro */
   camera.position.set(tx + d * Math.sin(az) * Math.cos(el), ty + d * Math.sin(el), tz + d * Math.cos(az) * Math.cos(el));
   camera.lookAt(tx, ty, tz);
   if (renderer) renderer.render(scene, camera);
