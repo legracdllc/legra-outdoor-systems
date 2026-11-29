@@ -4540,21 +4540,13 @@ img[data-cat="cat-tipos"],img[data-cat="cat-almacenamiento"],#panel-photo,img[da
   var clientSec = document.querySelector('section.card[aria-label="client"]');
   var kitchenSec = kitchenForm.closest ? kitchenForm.closest("section.card") : null;
   var frame = null;
-  if (clientSec && kitchenSec && resSec && kitchenSec.parentNode === clientSec.parentNode) {
-    var layout = document.createElement("div");
-    layout.id = "v40-layout";
+  if (clientSec && kitchenSec && kitchenSec.parentNode === clientSec.parentNode) {
     var prev = document.createElement("div");
     prev.id = "v40-preview";
     prev.innerHTML = '<div class="v40-cap">🧊 <span>Vista 3D de tu cocina · 3D view of your kitchen</span></div>' +
       '<iframe id="v40-frame" src="disenador-3d-cocinas.html?view=1" title="3D Kitchen Preview" loading="lazy"></iframe>' +
       '<div class="v40-sub">Se actualiza con tus selecciones · Updates with your selections</div>';
-    var main = document.createElement("div");
-    main.id = "v40-main";
-    layout.appendChild(prev);
-    layout.appendChild(main);
-    clientSec.parentNode.insertBefore(layout, kitchenSec);
-    main.appendChild(kitchenSec);
-    main.appendChild(resSec);
+    clientSec.parentNode.insertBefore(prev, kitchenSec);
     frame = el("v40-frame");
   }
 
@@ -4630,22 +4622,22 @@ img[data-cat="cat-tipos"],img[data-cat="cat-almacenamiento"],#panel-photo,img[da
 })();
 </script>
 <style>
-#v40-layout{display:grid;grid-template-columns:minmax(290px,42%) 1fr;gap:16px;align-items:start}
-#v40-preview{position:sticky;top:10px;background:#fff;border:1.5px solid #004020;border-radius:12px;overflow:hidden}
+#v40-preview{background:#fff;border:1.5px solid #004020;border-radius:12px;overflow:hidden}
+@media (min-width:721px){
+  #v40-preview{grid-column:1;grid-row:2}
+  section.card[aria-label="results"]{grid-column:1;grid-row:3}
+}
 #v40-preview .v40-cap{padding:9px 12px;font-weight:700;color:#004020;background:#eef6f0;font-size:.92rem}
 #v40-preview .v40-sub{padding:7px 12px;color:#5a6b5e;font-size:.82rem;background:#f7faf7}
-#v40-frame{width:100%;height:520px;border:0;display:block}
+#v40-frame{width:100%;height:380px;border:0;display:block}
 .v40-next{display:block;margin:14px 0 4px auto;background:#004020;color:#f2c94c;border:0;border-radius:999px;padding:12px 28px;font-weight:800;font-size:1rem;cursor:pointer;min-height:48px}
 .v40-warn{display:none;background:#fdecea;border:1.5px solid #c0392b;color:#7b1d12;border-radius:10px;padding:10px 12px;font-weight:700;margin:0 0 10px;line-height:1.45}
 .v40-warn.on{display:block}
 @media (max-width:900px){
-  #v40-layout{grid-template-columns:1fr}
-  #v40-preview{position:static}
   #v40-frame{height:330px}
 }
 @media print{
   #v40-preview{display:none!important}
-  #v40-layout{display:block}
   .v40-next{display:none!important}
 }
 </style>
