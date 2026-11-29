@@ -11,6 +11,9 @@ body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system
 header{background:var(--green);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .brand{font-size:19px;font-weight:800;letter-spacing:.4px}
 .brand small{display:block;font-weight:400;font-size:9px;letter-spacing:2px;color:var(--gold);margin-top:3px}
+.langBtns{display:inline-flex;border:1.5px solid var(--gold);border-radius:999px;overflow:hidden}
+.langBtns button{background:transparent;color:var(--gold);border:0;padding:6px 13px;font-weight:800;font-size:.82rem;cursor:pointer;font-family:inherit}
+.langBtns button.active{background:var(--gold);color:#15271d}
 .btn{background:var(--gold);color:#15271d;border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:15px}
 .btn:hover{filter:brightness(1.06)}
 .btn.ghost{background:transparent;color:#fff;border:1px solid #ffffff88}
@@ -162,9 +165,10 @@ tr:nth-child(even) td{background:#f4f6f1}
 </head>
 <body>
 <header>
-  <div class="brand">Legra's Outdoor Systems<small>PANEL DE GESTIÓN · PROYECTOS</small></div>
+  <div class="brand">Legra's Outdoor Systems<small data-i18n="brand_sub">PANEL DE GESTIÓN · PROYECTOS</small></div>
   <div style="display:flex;align-items:center;gap:12px">
-    <a class="btn ghost small" href="https://legra-outdoor-systems.com/" style="text-decoration:none">&#8592; Volver al inicio</a>
+    <div class="langBtns" role="group" aria-label="Idioma / Language"><button type="button" id="lang-es" class="active">ES</button><button type="button" id="lang-en">EN</button></div>
+    <a class="btn ghost small" href="https://legra-outdoor-systems.com/" style="text-decoration:none" data-i18n="back_home">&#8592; Volver al inicio</a>
     <div id="userBox" class="hide"><span id="userName"></span></div>
   </div>
 </header>
@@ -172,16 +176,16 @@ tr:nth-child(even) td{background:#f4f6f1}
 <!-- LOGIN -->
 <div id="loginView" class="loginWrap">
   <div class="card">
-    <h2>Ingresar al panel</h2>
+    <h2 data-i18n="login_title">Ingresar al panel</h2>
     <div id="loginMsg" class="msg"></div>
     <form id="loginForm">
-      <label for="lu">Usuario</label>
+      <label for="lu" data-i18n="login_user">Usuario</label>
       <input id="lu" autocomplete="username" required>
-      <label for="lp">Clave</label>
+      <label for="lp" data-i18n="login_pass">Clave</label>
       <input id="lp" type="password" autocomplete="current-password" required>
-      <div style="margin-top:18px"><button class="btn" type="submit" style="width:100%">Entrar</button></div>
+      <div style="margin-top:18px"><button class="btn" type="submit" style="width:100%" data-i18n="login_btn">Entrar</button></div>
     </form>
-    <p class="muted">Mismo usuario y clave del panel de estimados.</p>
+    <p class="muted" data-i18n="login_note">Mismo usuario y clave del panel de estimados.</p>
   </div>
 </div>
 
@@ -190,24 +194,24 @@ tr:nth-child(even) td{background:#f4f6f1}
   <div class="layout">
     <aside class="sidebar">
       <nav id="sideNav">
-        <button type="button" class="sideBtn" data-view="dashboard">🏠 Dashboard</button>
-        <button type="button" class="sideBtn vendorOnly hide" data-view="miportal">🧑‍💼 Mi portal</button>
-        <button type="button" class="sideBtn" data-view="proyectos">📁 Proyectos <span class="cnt" id="cntProyectos"></span></button>
-        <button type="button" class="sideBtn" data-view="estimados">🧾 Estimados</button>
-        <button type="button" class="sideBtn" data-view="citas">📅 Citas <span class="cnt" id="cntCitas"></span></button>
-        <button type="button" class="sideBtn adminOnly" data-view="finanzas">💰 Finanzas</button>
-        <button type="button" class="sideBtn adminOnly" data-view="marketing">📣 Marketing</button>
-        <button type="button" class="sideBtn" data-view="comunicacion">💬 Comunicación</button>
-        <button type="button" class="sideBtn" data-view="customers">👥 Customers</button>
-        <button type="button" class="sideBtn" data-view="workorders">🛠️ Work Orders <span class="cnt" id="cntWO"></span></button>
-        <button type="button" class="sideBtn adminOnly" data-view="inventario">📦 Inventario</button>
-        <button type="button" class="sideBtn" data-view="disenadoras">🎨 3D Diseñadoras</button>
-        <button type="button" class="sideBtn adminOnly" data-view="vendedores">👥 Vendedores</button>
+        <button type="button" class="sideBtn" data-view="dashboard"><span data-i18n="nav_dashboard">🏠 Dashboard</span></button>
+        <button type="button" class="sideBtn vendorOnly hide" data-view="miportal"><span data-i18n="nav_miportal">🧑‍💼 Mi portal</span></button>
+        <button type="button" class="sideBtn" data-view="proyectos"><span data-i18n="nav_proyectos">📁 Proyectos</span> <span class="cnt" id="cntProyectos"></span></button>
+        <button type="button" class="sideBtn" data-view="estimados"><span data-i18n="nav_estimados">🧾 Estimados</span></button>
+        <button type="button" class="sideBtn" data-view="citas"><span data-i18n="nav_citas">📅 Citas</span> <span class="cnt" id="cntCitas"></span></button>
+        <button type="button" class="sideBtn adminOnly" data-view="finanzas"><span data-i18n="nav_finanzas">💰 Finanzas</span></button>
+        <button type="button" class="sideBtn adminOnly" data-view="marketing"><span data-i18n="nav_marketing">📣 Marketing</span></button>
+        <button type="button" class="sideBtn" data-view="comunicacion"><span data-i18n="nav_comunicacion">💬 Comunicación</span></button>
+        <button type="button" class="sideBtn" data-view="customers"><span data-i18n="nav_customers">👥 Customers</span></button>
+        <button type="button" class="sideBtn" data-view="workorders"><span data-i18n="nav_workorders">🛠️ Work Orders</span> <span class="cnt" id="cntWO"></span></button>
+        <button type="button" class="sideBtn adminOnly" data-view="inventario"><span data-i18n="nav_inventario">📦 Inventario</span></button>
+        <button type="button" class="sideBtn" data-view="disenadoras"><span data-i18n="nav_disenadoras">🎨 3D Diseñadoras</span></button>
+        <button type="button" class="sideBtn adminOnly" data-view="vendedores"><span data-i18n="nav_vendedores">👥 Vendedores</span></button>
       </nav>
       <div class="sidebarBottom">
-        <button type="button" class="sideBtn gestion adminOnly" data-view="gestion">&#9881;&#65039; Gestión del Website</button>
-        <button type="button" class="sideBtn" data-view="clave">🔑 Mi clave</button>
-        <button type="button" class="sideBtn" id="logoutBtn">&#x1F6AA; Salir</button>
+        <button type="button" class="sideBtn gestion adminOnly" data-view="gestion"><span data-i18n="nav_gestion">⚙️ Gestión del Website</span></button>
+        <button type="button" class="sideBtn" data-view="clave"><span data-i18n="nav_clave">🔑 Mi clave</span></button>
+        <button type="button" class="sideBtn" id="logoutBtn"><span data-i18n="nav_salir">🚪 Salir</span></button>
       </div>
     </aside>
 
@@ -451,47 +455,47 @@ tr:nth-child(even) td{background:#f4f6f1}
 
       <!-- 3D DISEÑADORAS (v3.3) -->
       <section class="view hide" id="view-disenadoras">
-        <h2>🎨 3D Diseñadoras</h2>
-        <p class="muted">Las tres diseñadoras 3D de la compañía — cocinas exteriores, cercas y pérgolas — para usarlas sin salir del panel: ábrelas aquí mismo o en pestaña nueva.</p>
+        <h2 data-i18n="nav_disenadoras">🎨 3D Diseñadoras</h2>
+        <p class="muted" data-i18n="d3_intro">Las tres diseñadoras 3D de la compañía — cocinas exteriores, cercas y pérgolas — para usarlas sin salir del panel: ábrelas aquí mismo o en pestaña nueva.</p>
         <div class="card">
-          <h3 style="margin-top:0">🍳 Diseñadora 3D de Cocinas</h3>
-          <p class="muted">La diseñadora 3D de cocinas exteriores: largo, tipo, equipos, storages, piedra y color de paneles, con el estimado en vivo.</p>
+          <h3 style="margin-top:0" data-i18n="d3_kitchens_h">🍳 Diseñadora 3D de Cocinas</h3>
+          <p class="muted" data-i18n="d3_kitchens_p">La diseñadora 3D de cocinas exteriores: largo, tipo, equipos, storages, piedra y color de paneles, con el estimado en vivo.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <a class="btn small" id="d3CocinasLink" href="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
-            <button type="button" class="btn small d3toggle" data-box="d3-cocinas">Ver aquí ▾</button>
+            <a class="btn small" id="d3CocinasLink" href="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" target="_blank" rel="noopener" data-i18n="d3_open_tab">Abrir en pestaña nueva ↗</a>
+            <button type="button" class="btn small d3toggle" data-box="d3-cocinas" data-i18n="d3_show">Ver aquí ▾</button>
           </div>
           <div id="d3-cocinas" class="hide">
-            <iframe id="d3CocinasFrame" data-src="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Diseñadora 3D de Cocinas"></iframe>
+            <iframe id="d3CocinasFrame" data-src="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" data-i18n-title="d3_frame_kitchens" title="Diseñadora 3D de Cocinas"></iframe>
           </div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">🧱 Diseñadora 3D de Cercas</h3>
-          <p class="muted">La diseñadora 3D de cercas: dibuja los tramos sobre la casa, con esquinas, portones, alturas y materiales (madera, metal y DuraFence), con la calculadora en tiempo real.</p>
+          <h3 style="margin-top:0" data-i18n="d3_fences_h">🧱 Diseñadora 3D de Cercas</h3>
+          <p class="muted" data-i18n="d3_fences_p">La diseñadora 3D de cercas: dibuja los tramos sobre la casa, con esquinas, portones, alturas y materiales (madera, metal y DuraFence), con la calculadora en tiempo real.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <a class="btn small" href="https://legra-outdoor-systems.com/disenador-3d-cercas.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
-            <button type="button" class="btn small d3toggle" data-box="d3-cercas">Ver aquí ▾</button>
+            <a class="btn small" href="https://legra-outdoor-systems.com/disenador-3d-cercas.html" target="_blank" rel="noopener" data-i18n="d3_open_tab">Abrir en pestaña nueva ↗</a>
+            <button type="button" class="btn small d3toggle" data-box="d3-cercas" data-i18n="d3_show">Ver aquí ▾</button>
           </div>
           <div id="d3-cercas" class="hide">
-            <iframe data-src="https://legra-outdoor-systems.com/disenador-3d-cercas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Diseñadora 3D de Cercas"></iframe>
+            <iframe data-src="https://legra-outdoor-systems.com/disenador-3d-cercas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" data-i18n-title="d3_frame_fences" title="Diseñadora 3D de Cercas"></iframe>
           </div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">🌿 Diseñadora 3D de Pérgolas</h3>
-          <p class="muted">La diseñadora 3D de pérgolas: arma la pérgola por clics, con medidas y techo, y su estimado en vivo.</p>
+          <h3 style="margin-top:0" data-i18n="d3_pergolas_h">🌿 Diseñadora 3D de Pérgolas</h3>
+          <p class="muted" data-i18n="d3_pergolas_p">La diseñadora 3D de pérgolas: arma la pérgola por clics, con medidas y techo, y su estimado en vivo.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <a class="btn small" href="https://legra-outdoor-systems.com/disenador-3d-pergolas.html" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
-            <button type="button" class="btn small d3toggle" data-box="d3-pergolas">Ver aquí ▾</button>
+            <a class="btn small" href="https://legra-outdoor-systems.com/disenador-3d-pergolas.html" target="_blank" rel="noopener" data-i18n="d3_open_tab">Abrir en pestaña nueva ↗</a>
+            <button type="button" class="btn small d3toggle" data-box="d3-pergolas" data-i18n="d3_show">Ver aquí ▾</button>
           </div>
           <div id="d3-pergolas" class="hide">
-            <iframe data-src="https://legra-outdoor-systems.com/disenador-3d-pergolas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" title="Diseñadora 3D de Pérgolas"></iframe>
+            <iframe data-src="https://legra-outdoor-systems.com/disenador-3d-pergolas.html" style="width:100%;height:720px;border:1px solid #ddd;border-radius:10px;background:#fff" data-i18n-title="d3_frame_pergolas" title="Diseñadora 3D de Pérgolas"></iframe>
           </div>
         </div>
         <div class="card vendorOnly hide" id="d3MarkupCard">
-          <h3 style="margin-top:0">📈 Mi markup</h3>
-          <p class="muted">Tu markup es el porcentaje que se suma sobre el precio base cuando generas un estimado para un cliente: esa es tu ganancia. La diseñadora de cocinas de arriba se abre con tu markup aplicado y tu ganancia queda registrada automáticamente en cada estimado.</p>
+          <h3 style="margin-top:0" data-i18n="mk_h">📈 Mi markup</h3>
+          <p class="muted" data-i18n="d3mk_p">Tu markup es el porcentaje que se suma sobre el precio base cuando generas un estimado para un cliente: esa es tu ganancia. La diseñadora de cocinas de arriba se abre con tu markup aplicado y tu ganancia queda registrada automáticamente en cada estimado.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <div><label>Mi markup</label><select id="d3MarkupSel" style="max-width:180px"></select></div>
-            <button type="button" class="btn small green" id="d3MarkupSave">Guardar mi markup</button>
+            <div><label data-i18n="mk_label">Mi markup</label><select id="d3MarkupSel" style="max-width:180px"></select></div>
+            <button type="button" class="btn small green" id="d3MarkupSave" data-i18n="mk_save">Guardar mi markup</button>
           </div>
           <div id="d3MarkupMsg" class="msg" style="margin-top:10px"></div>
         </div>
@@ -515,34 +519,38 @@ tr:nth-child(even) td{background:#f4f6f1}
           <h3 style="margin-top:0">📋 Mis vendedores y sus ventas</h3>
           <div id="vendAdminBox"><p class="muted">Cargando…</p></div>
         </div>
+        <div class="card">
+          <h3 style="margin-top:0">🔐 Acceso administrador</h3>
+          <div id="adminUsersBox"><p class="muted">Cargando…</p></div>
+        </div>
       </section>
 
       <!-- MI PORTAL (v3.4, vendedor) -->
       <section class="view hide" id="view-miportal">
-        <h2>🧑‍💼 Mi portal — <span id="mpNombre"></span></h2>
-        <p class="muted">Tus proyectos, tu ganancia y tus herramientas de venta, en un solo lugar.</p>
+        <h2><span data-i18n="mp_title">🧑‍💼 Mi portal</span> — <span id="mpNombre"></span></h2>
+        <p class="muted" data-i18n="mp_intro">Tus proyectos, tu ganancia y tus herramientas de venta, en un solo lugar.</p>
         <div class="grid3">
-          <div class="card"><h3 style="margin-top:0">💰 Mi ganancia</h3><div id="mpGanancia" style="font-size:26px;font-weight:800">$0.00</div><p class="muted">La suma del markup de todos mis estimados.</p></div>
-          <div class="card"><h3 style="margin-top:0">🧾 Mis estimados</h3><div id="mpNumEst" style="font-size:26px;font-weight:800">0</div><p class="muted">Ventas generadas: <b id="mpVentas">$0.00</b></p></div>
-          <div class="card"><h3 style="margin-top:0">📁 Mis proyectos</h3><div id="mpNumProy" style="font-size:26px;font-weight:800">0</div><p class="muted">Proyectos creados desde mis estimados.</p></div>
+          <div class="card"><h3 style="margin-top:0" data-i18n="mp_profit_h">💰 Mi ganancia</h3><div id="mpGanancia" style="font-size:26px;font-weight:800">$0.00</div><p class="muted" data-i18n="mp_profit_sub">La suma del markup de todos mis estimados.</p></div>
+          <div class="card"><h3 style="margin-top:0" data-i18n="mp_est_h">🧾 Mis estimados</h3><div id="mpNumEst" style="font-size:26px;font-weight:800">0</div><p class="muted"><span data-i18n="mp_sales_label">Ventas generadas:</span> <b id="mpVentas">$0.00</b></p></div>
+          <div class="card"><h3 style="margin-top:0" data-i18n="mp_proy_h">📁 Mis proyectos</h3><div id="mpNumProy" style="font-size:26px;font-weight:800">0</div><p class="muted" data-i18n="mp_proy_sub">Proyectos creados desde mis estimados.</p></div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">📈 Mi markup</h3>
-          <p class="muted">El porcentaje que se suma sobre el precio base cuando generas un estimado para un cliente. Tu ganancia es ese markup, y la ves automáticamente en cada estimado que generas.</p>
+          <h3 style="margin-top:0" data-i18n="mk_h">📈 Mi markup</h3>
+          <p class="muted" data-i18n="mp_mk_p">El porcentaje que se suma sobre el precio base cuando generas un estimado para un cliente. Tu ganancia es ese markup, y la ves automáticamente en cada estimado que generas.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-            <div><label>Mi markup</label><select id="mpMarkupSel" style="max-width:180px"></select></div>
-            <button type="button" class="btn small green" id="mpMarkupSave">Guardar mi markup</button>
+            <div><label data-i18n="mk_label">Mi markup</label><select id="mpMarkupSel" style="max-width:180px"></select></div>
+            <button type="button" class="btn small green" id="mpMarkupSave" data-i18n="mk_save">Guardar mi markup</button>
           </div>
           <div id="mpMarkupMsg" class="msg" style="margin-top:10px"></div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">🎨 Crear un estimado para un cliente</h3>
-          <p class="muted">Abre la diseñadora 3D de cocinas con tu markup ya aplicado: el estimado del cliente sale con el precio final y se crean sus documentos (el estimado del cliente, la orden de trabajo y el estimado detallado), igual que en la versión de clientes. Tu ganancia queda registrada automáticamente.</p>
-          <a class="btn green" id="mpDisenadoraBtn" href="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" target="_blank" rel="noopener">🍳 Abrir la diseñadora de cocinas con mi markup ↗</a>
-          <p class="muted" style="margin-top:10px">También tienes las tres diseñadoras en la pestaña «🎨 3D Diseñadoras».</p>
+          <h3 style="margin-top:0" data-i18n="mp_d3_h">🎨 Crear un estimado para un cliente</h3>
+          <p class="muted" data-i18n="mp_d3_p">Abre la diseñadora 3D de cocinas con tu markup ya aplicado: el estimado del cliente sale con el precio final y se crean sus documentos (el estimado del cliente, la orden de trabajo y el estimado detallado), igual que en la versión de clientes. Tu ganancia queda registrada automáticamente.</p>
+          <a class="btn green" id="mpDisenadoraBtn" href="https://legra-outdoor-systems.com/disenador-3d-cocinas.html" target="_blank" rel="noopener" data-i18n="mp_d3_btn">🍳 Abrir la diseñadora de cocinas con mi markup ↗</a>
+          <p class="muted" style="margin-top:10px" data-i18n="mp_d3_note">También tienes las tres diseñadoras en la pestaña «🎨 3D Diseñadoras».</p>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">📁 Mis proyectos y su estatus</h3>
+          <h3 style="margin-top:0" data-i18n="mp_projects_h">📁 Mis proyectos y su estatus</h3>
           <div id="mpProyectos"><p class="muted">Cargando…</p></div>
         </div>
       </section>
@@ -586,11 +594,11 @@ tr:nth-child(even) td{background:#f4f6f1}
 
       <!-- MI CLAVE -->
       <section class="view hide" id="view-clave">
-        <h2>Mi clave</h2>
+        <h2 data-i18n="clave_h">Mi clave</h2>
         <div class="card" style="max-width:480px">
-          <label for="np">Clave nueva</label>
+          <label for="np" data-i18n="clave_new">Clave nueva</label>
           <input id="np" type="password" autocomplete="new-password">
-          <div style="margin-top:14px"><button type="button" class="btn green" id="btnClave">Cambiar mi clave</button></div>
+          <div style="margin-top:14px"><button type="button" class="btn green" id="btnClave" data-i18n="clave_btn">Cambiar mi clave</button></div>
           <div id="claveMsg" class="msg" style="margin-top:12px"></div>
         </div>
       </section>
@@ -618,6 +626,223 @@ function clearMsg(id){ var m=$(id); if(!m) return; m.textContent=""; m.className
 function money(n){ return "$" + (Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2}); }
 function isAdmin(){ return P2 && P2.rol === "admin"; }
 
+/* ---------- i18n ES/EN — patrón de las calculadoras del website ----------
+   Diccionario + data-i18n/data-i18n-ph/data-i18n-title + applyLang() +
+   botones #lang-es/#lang-en del header. Sin persistencia, igual que las
+   calculadoras: cada carga abre en español (LANG = "es").
+   Alcance: login, header, menú y las vistas del vendedor (Mi portal,
+   3D Diseñadoras, Mi clave) con sus mensajes. */
+var LANG = "es";
+var I18N = {
+  es: {
+    brand_sub: "PANEL DE GESTIÓN · PROYECTOS",
+    back_home: "← Volver al inicio",
+    login_title: "Ingresar al panel",
+    login_user: "Usuario",
+    login_pass: "Clave",
+    login_btn: "Entrar",
+    login_note: "Mismo usuario y clave del panel de estimados.",
+    login_fail: "No se pudo ingresar",
+    no_conn: "Sin conexión con el servidor.",
+    no_conn_long: "Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+    no_conn_short: "Sin conexión",
+    role_admin: " · Administrador",
+    role_vendor: " · Vendedor",
+    load_projects_fail: "No se pudieron cargar los proyectos",
+    loading: "Cargando…",
+    copied: "¡Copiado!",
+    nav_dashboard: "🏠 Dashboard",
+    nav_miportal: "🧑‍💼 Mi portal",
+    nav_proyectos: "📁 Proyectos",
+    nav_estimados: "🧾 Estimados",
+    nav_citas: "📅 Citas",
+    nav_finanzas: "💰 Finanzas",
+    nav_marketing: "📣 Marketing",
+    nav_comunicacion: "💬 Comunicación",
+    nav_customers: "👥 Customers",
+    nav_workorders: "🛠️ Work Orders",
+    nav_inventario: "📦 Inventario",
+    nav_disenadoras: "🎨 3D Diseñadoras",
+    nav_vendedores: "👥 Vendedores",
+    nav_gestion: "⚙️ Gestión del Website",
+    nav_clave: "🔑 Mi clave",
+    nav_salir: "🚪 Salir",
+    d3_intro: "Las tres diseñadoras 3D de la compañía — cocinas exteriores, cercas y pérgolas — para usarlas sin salir del panel: ábrelas aquí mismo o en pestaña nueva.",
+    d3_kitchens_h: "🍳 Diseñadora 3D de Cocinas",
+    d3_kitchens_p: "La diseñadora 3D de cocinas exteriores: largo, tipo, equipos, storages, piedra y color de paneles, con el estimado en vivo.",
+    d3_fences_h: "🧱 Diseñadora 3D de Cercas",
+    d3_fences_p: "La diseñadora 3D de cercas: dibuja los tramos sobre la casa, con esquinas, portones, alturas y materiales (madera, metal y DuraFence), con la calculadora en tiempo real.",
+    d3_pergolas_h: "🌿 Diseñadora 3D de Pérgolas",
+    d3_pergolas_p: "La diseñadora 3D de pérgolas: arma la pérgola por clics, con medidas y techo, y su estimado en vivo.",
+    d3_open_tab: "Abrir en pestaña nueva ↗",
+    d3_show: "Ver aquí ▾",
+    d3_hide: "Ocultar ▴",
+    d3_frame_kitchens: "Diseñadora 3D de Cocinas",
+    d3_frame_fences: "Diseñadora 3D de Cercas",
+    d3_frame_pergolas: "Diseñadora 3D de Pérgolas",
+    d3mk_p: "Tu markup es el porcentaje que se suma sobre el precio base cuando generas un estimado para un cliente: esa es tu ganancia. La diseñadora de cocinas de arriba se abre con tu markup aplicado y tu ganancia queda registrada automáticamente en cada estimado.",
+    mp_title: "🧑‍💼 Mi portal",
+    mp_intro: "Tus proyectos, tu ganancia y tus herramientas de venta, en un solo lugar.",
+    mp_profit_h: "💰 Mi ganancia",
+    mp_profit_sub: "La suma del markup de todos mis estimados.",
+    mp_est_h: "🧾 Mis estimados",
+    mp_sales_label: "Ventas generadas:",
+    mp_proy_h: "📁 Mis proyectos",
+    mp_proy_sub: "Proyectos creados desde mis estimados.",
+    mp_mk_p: "El porcentaje que se suma sobre el precio base cuando generas un estimado para un cliente. Tu ganancia es ese markup, y la ves automáticamente en cada estimado que generas.",
+    mp_d3_h: "🎨 Crear un estimado para un cliente",
+    mp_d3_p: "Abre la diseñadora 3D de cocinas con tu markup ya aplicado: el estimado del cliente sale con el precio final y se crean sus documentos (el estimado del cliente, la orden de trabajo y el estimado detallado), igual que en la versión de clientes. Tu ganancia queda registrada automáticamente.",
+    mp_d3_btn: "🍳 Abrir la diseñadora de cocinas con mi markup ↗",
+    mp_d3_note: "También tienes las tres diseñadoras en la pestaña «🎨 3D Diseñadoras».",
+    mp_projects_h: "📁 Mis proyectos y su estatus",
+    mp_no_projects: "Todavía no tienes proyectos. Cuando generas un estimado para un cliente, su proyecto se crea solo y aparece aquí con su estatus.",
+    mp_th_client: "Cliente",
+    mp_th_type: "Tipo",
+    mp_th_status: "Estatus",
+    mp_th_total: "Total",
+    mp_th_balance: "Saldo",
+    mk_h: "📈 Mi markup",
+    mk_label: "Mi markup",
+    mk_save: "Guardar mi markup",
+    mk_save_fail: "No se pudo guardar el markup.",
+    mk_saved: "✅ Tu markup quedó en {v}%.",
+    clave_h: "Mi clave",
+    clave_new: "Clave nueva",
+    clave_btn: "Cambiar mi clave",
+    clave_short: "La clave nueva debe tener al menos 4 caracteres.",
+    clave_fail: "No se pudo cambiar la clave",
+    clave_ok: "Clave actualizada."
+  },
+  en: {
+    brand_sub: "MANAGEMENT PANEL · PROJECTS",
+    back_home: "← Back to home",
+    login_title: "Sign in to the panel",
+    login_user: "Username",
+    login_pass: "Password",
+    login_btn: "Sign in",
+    login_note: "Same username and password as the estimates panel.",
+    login_fail: "Could not sign in",
+    no_conn: "No connection to the server.",
+    no_conn_long: "No connection to the server. Check your internet and try again.",
+    no_conn_short: "No connection",
+    role_admin: " · Administrator",
+    role_vendor: " · Sales Associate",
+    load_projects_fail: "Projects could not be loaded",
+    loading: "Loading…",
+    copied: "Copied!",
+    nav_dashboard: "🏠 Dashboard",
+    nav_miportal: "🧑‍💼 My portal",
+    nav_proyectos: "📁 Projects",
+    nav_estimados: "🧾 Estimates",
+    nav_citas: "📅 Appointments",
+    nav_finanzas: "💰 Finances",
+    nav_marketing: "📣 Marketing",
+    nav_comunicacion: "💬 Communication",
+    nav_customers: "👥 Customers",
+    nav_workorders: "🛠️ Work Orders",
+    nav_inventario: "📦 Inventory",
+    nav_disenadoras: "🎨 3D Designers",
+    nav_vendedores: "👥 Sales Associates",
+    nav_gestion: "⚙️ Website Management",
+    nav_clave: "🔑 My password",
+    nav_salir: "🚪 Log out",
+    d3_intro: "The company's three 3D designers — outdoor kitchens, fences and pergolas — ready to use without leaving the panel: open them right here or in a new tab.",
+    d3_kitchens_h: "🍳 3D Kitchen Designer",
+    d3_kitchens_p: "The 3D outdoor kitchen designer: length, type, equipment, storage, stone and panel color, with a live estimate.",
+    d3_fences_h: "🧱 3D Fence Designer",
+    d3_fences_p: "The 3D fence designer: draw the runs over the house, with corners, gates, heights and materials (wood, metal and DuraFence), with a real-time calculator.",
+    d3_pergolas_h: "🌿 3D Pergola Designer",
+    d3_pergolas_p: "The 3D pergola designer: build the pergola click by click, with measurements and a roof, and its live estimate.",
+    d3_open_tab: "Open in a new tab ↗",
+    d3_show: "View here ▾",
+    d3_hide: "Hide ▴",
+    d3_frame_kitchens: "3D Kitchen Designer",
+    d3_frame_fences: "3D Fence Designer",
+    d3_frame_pergolas: "3D Pergola Designer",
+    d3mk_p: "Your markup is the percentage added on top of the base price when you generate an estimate for a client: that is your profit. The kitchen designer above opens with your markup applied, and your profit is recorded automatically on every estimate.",
+    mp_title: "🧑‍💼 My portal",
+    mp_intro: "Your projects, your profit and your selling tools, all in one place.",
+    mp_profit_h: "💰 My profit",
+    mp_profit_sub: "The total markup from all my estimates.",
+    mp_est_h: "🧾 My estimates",
+    mp_sales_label: "Sales generated:",
+    mp_proy_h: "📁 My projects",
+    mp_proy_sub: "Projects created from my estimates.",
+    mp_mk_p: "The percentage added on top of the base price when you generate an estimate for a client. Your profit is that markup, and you see it automatically on every estimate you generate.",
+    mp_d3_h: "🎨 Create an estimate for a client",
+    mp_d3_p: "Open the 3D kitchen designer with your markup already applied: the client's estimate comes out with the final price and its documents are created (the client estimate, the work order and the detailed estimate), just like the client version. Your profit is recorded automatically.",
+    mp_d3_btn: "🍳 Open the kitchen designer with my markup ↗",
+    mp_d3_note: "You also have all three designers in the «🎨 3D Designers» tab.",
+    mp_projects_h: "📁 My projects and their status",
+    mp_no_projects: "You don't have any projects yet. When you generate an estimate for a client, their project is created automatically and shows up here with its status.",
+    mp_th_client: "Client",
+    mp_th_type: "Type",
+    mp_th_status: "Status",
+    mp_th_total: "Total",
+    mp_th_balance: "Balance",
+    mk_h: "📈 My markup",
+    mk_label: "My markup",
+    mk_save: "Save my markup",
+    mk_save_fail: "Your markup could not be saved.",
+    mk_saved: "✅ Your markup is now set to {v}%.",
+    clave_h: "My password",
+    clave_new: "New password",
+    clave_btn: "Change my password",
+    clave_short: "The new password must be at least 4 characters long.",
+    clave_fail: "The password could not be changed",
+    clave_ok: "Password updated."
+  }
+};
+function L(k){ var d = I18N[LANG]; return (d && d[k] !== undefined) ? d[k] : (I18N.es[k] !== undefined ? I18N.es[k] : k); }
+/* Tipo y etapa se guardan en español en las tablas; aquí solo se traduce
+   su PRESENTACIÓN en el portal del vendedor. Los datos no se tocan. */
+var TIPO_EN = { "Cocina": "Kitchen", "Cerca": "Fence", "Pérgola": "Pergola", "Buzón": "Mailbox", "Pool Bath": "Pool Bath", "Otro": "Other" };
+var ETAPA_EN = { "Medición": "Measurement", "Estimado final": "Final estimate", "Contrato": "Contract", "Anticipo 50%": "50% deposit", "Materiales": "Materials", "Producción": "Production", "Instalación": "Installation", "Punch-list": "Punch list", "Cobro final": "Final payment" };
+function dispTipo(t){ return LANG === "en" ? (TIPO_EN[t] || t) : t; }
+function dispEtapa(e){ return LANG === "en" ? (ETAPA_EN[e] || e) : e; }
+var ROL_ACTUAL = "";
+var NOMBRE_ACTUAL = "";
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(function(n){
+    var v = I18N[LANG][n.getAttribute("data-i18n")];
+    if (v !== undefined) n.textContent = v;
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function(n){
+    var v = I18N[LANG][n.getAttribute("data-i18n-ph")];
+    if (v !== undefined) n.setAttribute("placeholder", v);
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(function(n){
+    var v = I18N[LANG][n.getAttribute("data-i18n-title")];
+    if (v !== undefined) n.setAttribute("title", v);
+  });
+  var bes = $("lang-es"), ben = $("lang-en");
+  if (bes) bes.classList.toggle("active", LANG === "es");
+  if (ben) ben.classList.toggle("active", LANG === "en");
+  /* Botones «Ver aquí / Ocultar» de las diseñadoras, según su estado */
+  document.querySelectorAll(".d3toggle").forEach(function(btn){
+    var box = $(btn.getAttribute("data-box"));
+    if (box) btn.textContent = box.classList.contains("hide") ? L("d3_show") : L("d3_hide");
+  });
+  /* Sufijo de rol junto al nombre del usuario */
+  if (ROL_ACTUAL) $("userName").textContent = NOMBRE_ACTUAL + (ROL_ACTUAL === "admin" ? L("role_admin") : L("role_vendor"));
+  /* Caja de proyectos del portal: mensajes de estado en el idioma elegido */
+  var mpb = $("mpProyectos");
+  if (mpb && mpb.children.length === 1 && mpb.querySelector("p.muted")) {
+    var cur = mpb.textContent.trim();
+    if (cur === I18N.es.loading || cur === I18N.en.loading) mpb.innerHTML = '<p class="muted">' + L("loading") + '</p>';
+    else if (cur === I18N.es.mp_no_projects || cur === I18N.en.mp_no_projects) mpb.innerHTML = '<p class="muted">' + L("mp_no_projects") + '</p>';
+  }
+  /* Re-render de las vistas del vendedor si ya hay datos cargados */
+  if (DATA && DATA.rol !== "admin") {
+    if (curView === "miportal") renderMiPortal();
+    if (curView === "disenadoras") renderDisenadoras();
+  }
+}
+$("lang-es").addEventListener("click", function(){ LANG = "es"; applyLang(); });
+$("lang-en").addEventListener("click", function(){ LANG = "en"; applyLang(); });
+
+
 /* Mismo patrón de transporte del panel actual: POST text/plain con
    respaldo JSONP; las credenciales viajan en CADA llamada. */
 function jsonp(payload){
@@ -625,7 +850,7 @@ function jsonp(payload){
     var cb = "cb" + Math.random().toString(36).slice(2);
     var s = document.createElement("script");
     window[cb] = function(d){ try{ delete window[cb]; }catch(e){} s.remove(); resolve(d); };
-    s.onerror = function(){ try{ delete window[cb]; }catch(e){} s.remove(); reject(new Error("Sin conexión")); };
+    s.onerror = function(){ try{ delete window[cb]; }catch(e){} s.remove(); reject(new Error(L("no_conn_short"))); };
     s.src = API + "?action=panel&callback=" + cb + "&payload=" + encodeURIComponent(JSON.stringify(payload));
     document.head.appendChild(s);
   });
@@ -644,21 +869,22 @@ $("loginForm").addEventListener("submit", function(ev){
   ev.preventDefault(); clearMsg("loginMsg");
   CREDS = { u: $("lu").value.trim().toLowerCase(), p: $("lp").value };
   apiCall("panel_login").then(function(r){
-    if (!r.ok) { showMsg("loginMsg", r.error || "No se pudo ingresar", false); return; }
+    if (!r.ok) { showMsg("loginMsg", r.error || L("login_fail"), false); return; }
     sessionStorage.setItem("panelCreds", JSON.stringify(CREDS));
     enterApp(r);
     loadAll();
-  }).catch(function(){ showMsg("loginMsg", "Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.", false); });
+  }).catch(function(){ showMsg("loginMsg", L("no_conn_long"), false); });
 });
 function doLogout(){
-  sessionStorage.removeItem("panelCreds"); CREDS = { u:"", p:"" }; DATA = null; P2 = null;
+  sessionStorage.removeItem("panelCreds"); CREDS = { u:"", p:"" }; DATA = null; P2 = null; ROL_ACTUAL = ""; NOMBRE_ACTUAL = "";
   $("appView").classList.add("hide"); $("userBox").classList.add("hide"); $("loginView").classList.remove("hide");
 }
 $("logoutBtn").addEventListener("click", doLogout);
 
 function enterApp(r){
   $("loginView").classList.add("hide"); $("appView").classList.remove("hide"); $("userBox").classList.remove("hide");
-  $("userName").textContent = r.nombre + (r.rol === "admin" ? " · Administrador" : " · Vendedor");
+  ROL_ACTUAL = r.rol; NOMBRE_ACTUAL = r.nombre;
+  $("userName").textContent = r.nombre + (r.rol === "admin" ? L("role_admin") : L("role_vendor"));
   if (r.rol !== "admin") {
     Array.prototype.forEach.call(document.querySelectorAll(".adminOnly"), function(el){ el.classList.add("hide"); });
     Array.prototype.forEach.call(document.querySelectorAll(".vendorOnly"), function(el){ el.classList.remove("hide"); });
@@ -702,7 +928,7 @@ function loadAll(){
 }
 function loadP2(){
   return apiCall("panel_p2_data").then(function(r){
-    if (!r.ok) { showMsg("appMsg", r.error || "No se pudieron cargar los proyectos", false); return; }
+    if (!r.ok) { showMsg("appMsg", r.error || L("load_projects_fail"), false); return; }
     P2 = r;
     $("cntProyectos").textContent = P2.proyectos.length || "";
     $("cntCitas").textContent = P2.citas.filter(function(c){ return c.estado === "Pendiente"; }).length || "";
@@ -712,7 +938,7 @@ function loadP2(){
     if (curProyId) renderProyDetail(curProyId);
     if (clienteSelId) renderClienteDetail(clienteSelId);
     loadP3();
-  }).catch(function(){ showMsg("appMsg", "Sin conexión con el servidor.", false); });
+  }).catch(function(){ showMsg("appMsg", L("no_conn"), false); });
 }
 function fillSelects(){
   if (!P2) return;
@@ -741,7 +967,7 @@ function shortCodeLabel(code){
   return prefix + " · ver";
 }
 function copyText(txt, btn){
-  function done(){ if (btn) { var o = btn.textContent; btn.textContent = "¡Copiado!"; setTimeout(function(){ btn.textContent = o; }, 1600); } }
+  function done(){ if (btn) { var o = btn.textContent; btn.textContent = L("copied"); setTimeout(function(){ btn.textContent = o; }, 1600); } }
   if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done).catch(function(){ fallback(); }); }
   else fallback();
   function fallback(){
@@ -899,7 +1125,7 @@ function renderProyDetail(id){
       if (ej.porComprar && ej.porComprar.length) msg += " Por comprar: " + ej.porComprar.map(function(x){ return x.nombre + " ×" + x.cantidad; }).join(", ") + ".";
       showMsg("pdMsg", msg, true);
       loadP2(); loadP3();
-    }).catch(function(){ showMsg("pdMsg", "Sin conexión con el servidor.", false); pej.disabled = false; });
+    }).catch(function(){ showMsg("pdMsg", L("no_conn"), false); pej.disabled = false; });
   });
   var pna = $("pdNotaAdd");
   if (pna) pna.addEventListener("click", function(){
@@ -990,7 +1216,7 @@ function renderPdEst(p){
         if (!rr.ok) { showMsg("pdMsg", rr.error || "No se pudo generar el documento", false); return; }
         showMsg("pdMsg", "Documento generado y guardado en la carpeta del cliente: " + rr.name + " (v" + rr.version + ")", true);
         loadPdEst(p);
-      }).catch(function(){ b.disabled = false; showMsg("pdMsg", "Sin conexión con el servidor.", false); });
+      }).catch(function(){ b.disabled = false; showMsg("pdMsg", L("no_conn"), false); });
     });
   });
 }
@@ -1028,7 +1254,7 @@ function renderPdEstEditor(p){
       if (!r.ok) { showMsg("pdMsg", r.error || "No se pudo guardar el estimado", false); return; }
       showMsg("pdMsg", "Estimado guardado. Nuevo total: " + money(r.total) + " · Anticipo 50%: " + money(r.anticipo) + ".", true);
       loadP2();
-    }).catch(function(){ showMsg("pdMsg", "Sin conexión con el servidor.", false); });
+    }).catch(function(){ showMsg("pdMsg", L("no_conn"), false); });
   });
 }
 
@@ -1063,7 +1289,7 @@ function loadPdDocs(p){
           if (!rr.ok) { showMsg("pdMsg", rr.error || "No se pudo subir el archivo", false); return; }
           showMsg("pdMsg", "Archivo guardado en la carpeta del proyecto: " + rr.name, true);
           loadPdDocs(p);
-        }).catch(function(){ showMsg("pdMsg", "Sin conexión con el servidor.", false); });
+        }).catch(function(){ showMsg("pdMsg", L("no_conn"), false); });
       };
       rd.readAsDataURL(file);
     });
@@ -1420,13 +1646,13 @@ $("ivGuardar").addEventListener("click", function(){
 /* ================= MI CLAVE ================= */
 $("btnClave").addEventListener("click", function(){
   var nueva = $("np").value;
-  if (nueva.length < 4) { showMsg("claveMsg", "La clave nueva debe tener al menos 4 caracteres.", false); return; }
+  if (nueva.length < 4) { showMsg("claveMsg", L("clave_short"), false); return; }
   apiCall("panel_change_pass", { nueva: nueva }).then(function(r){
-    if (!r.ok) { showMsg("claveMsg", r.error || "No se pudo cambiar la clave", false); return; }
+    if (!r.ok) { showMsg("claveMsg", r.error || L("clave_fail"), false); return; }
     CREDS.p = nueva;
     sessionStorage.setItem("panelCreds", JSON.stringify(CREDS));
     $("np").value = "";
-    showMsg("claveMsg", "Clave actualizada.", true);
+    showMsg("claveMsg", L("clave_ok"), true);
   });
 });
 
@@ -1791,7 +2017,7 @@ function saveMateriales(){
   apiCall("panel_materiales_save", { materiales: store }).then(function(r){
     if (r && r.ok) { DATA.materiales = store; showMsg("matMsg", "Materiales guardados. Las calculadoras los leerán la próxima vez que se abran.", true); }
     else showMsg("matMsg", "No se pudo guardar: " + ((r && r.error) || "error del servidor"), false);
-  }).catch(function(){ showMsg("matMsg", "Sin conexión con el servidor.", false); });
+  }).catch(function(){ showMsg("matMsg", L("no_conn"), false); });
 }
 $("matSaveBtn").addEventListener("click", saveMateriales);
 
@@ -1975,7 +2201,7 @@ $("mktSave").addEventListener("click", function(){
     MKT_ROWS = null;
     showMsg("mktMsg", "Marketing guardado.", true);
     loadP3();
-  }).catch(function(){ showMsg("mktMsg", "Sin conexión con el servidor.", false); });
+  }).catch(function(){ showMsg("mktMsg", L("no_conn"), false); });
 });
 $("mktSolPrompt").value = MKT_PROMPT_DEF;
 $("mktSolSend").addEventListener("click", function(){
@@ -1986,7 +2212,7 @@ $("mktSolSend").addEventListener("click", function(){
     if (P3 && r.solicitudes) P3.solicitudes = r.solicitudes;
     showMsg("mktSolMsg", "Pedido registrado: Muse lo tiene en su cola.", true);
     renderMktSolicitudes();
-  }).catch(function(){ showMsg("mktSolMsg", "Sin conexión con el servidor.", false); });
+  }).catch(function(){ showMsg("mktSolMsg", L("no_conn"), false); });
 });
 $("mktUploadBtn").addEventListener("click", function(){
   var file = $("mktFile").files[0];
@@ -2005,7 +2231,7 @@ $("mktUploadBtn").addEventListener("click", function(){
       MKT_ROWS.unshift(row);
       showMsg("mktUpMsg", "Video subido y registrado en la lista. Ponle título y guarda con «Guardar marketing».", true);
       renderMarketing();
-    }).catch(function(){ showMsg("mktUpMsg", "Sin conexión con el servidor.", false); });
+    }).catch(function(){ showMsg("mktUpMsg", L("no_conn"), false); });
   };
   rd.readAsDataURL(file);
 });
@@ -2047,7 +2273,7 @@ $("ivSeedBtn").addEventListener("click", function(){
     if (!r.ok) { showMsg("ivSeedMsg", r.error || "No se pudo crear el catálogo", false); return; }
     showMsg("ivSeedMsg", "Catálogo listo: " + r.creados + " artículos nuevos (todo en cero) · " + r.existentes + " ya existían.", true);
     loadP2();
-  }).catch(function(){ btn.disabled = false; showMsg("ivSeedMsg", "Sin conexión con el servidor.", false); });
+  }).catch(function(){ btn.disabled = false; showMsg("ivSeedMsg", L("no_conn"), false); });
 });
 
 /* ---------- Restaurar sesión guardada ---------- */
@@ -2087,7 +2313,7 @@ $("ivSeedBtn").addEventListener("click", function(){
       if (!box) return;
       var on = box.classList.toggle('hide') === false;
       if (on) lazyShow(box);
-      btn.textContent = on ? 'Ocultar ▴' : 'Ver aquí ▾';
+      btn.textContent = on ? (typeof L === "function" ? L("d3_hide") : 'Ocultar ▴') : (typeof L === "function" ? L("d3_show") : 'Ver aquí ▾');
     });
   });
 })();
@@ -2118,6 +2344,14 @@ function matchSellerJs(field, nombre){
 function renderVendedoresAdmin(){
   var box = document.getElementById("vendAdminBox"); if (!box) return;
   if (!DATA || !DATA.usuarios) { box.innerHTML = '<p class="muted">Cargando…</p>'; return; }
+  var admBox = document.getElementById("adminUsersBox");
+  if (admBox) {
+    var admins = DATA.usuarios.filter(function(u){ return u.rol === "admin"; });
+    admBox.innerHTML = admins.length ? '<div class="tableWrap"><table><thead><tr><th>Administrador</th><th>Usuario</th><th>Estado</th></tr></thead><tbody>' + admins.map(function(u){
+      var act = String(u.activo).toUpperCase() === "SI";
+      return '<tr><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.usuario) + ' <button type="button" class="btn small vendRename" data-user="' + esc(u.usuario) + '">✏️ Cambiar</button></td><td>' + (act ? "✅ Activo" : "⛔ Inactivo") + '</td></tr>';
+    }).join("") + '</tbody></table></div><p class="muted" style="margin-top:10px">Si cambias TU propio usuario, tu clave no cambia: la próxima vez entras con el nuevo usuario y tu misma clave.</p>' : '<p class="muted">Sin administradores.</p>';
+  }
   var vends = DATA.usuarios.filter(function(u){ return u.rol === "vendedor"; });
   if (!vends.length) { box.innerHTML = '<p class="muted">Todavía no hay vendedores. Crea el primero con el formulario de arriba.</p>'; return; }
   var rows = (DATA.vendedores && DATA.vendedores.rows) || [];
@@ -2130,7 +2364,7 @@ function renderVendedoresAdmin(){
     var gan = mine.reduce(function(s, r){ return s + (Number(r["Markup $"]) || 0); }, 0);
     var mp = proys.filter(function(p){ return (p.vendedor && matchSellerJs(p.vendedor, u.nombre)) || codes[p.codigo]; });
     var activo = String(u.activo).toUpperCase() === "SI";
-    html += '<tr><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.usuario) + '</td><td>' + esc(u.telefono || "—") + '</td>' +
+    html += '<tr><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.usuario) + ' <button type="button" class="btn small vendRename" data-user="' + esc(u.usuario) + '">✏️ Cambiar</button></td><td>' + esc(u.telefono || "—") + '</td>' +
       '<td><select class="vendMarkupSel" data-user="' + esc(u.usuario) + '" style="max-width:110px">' + markupOptions(u.markup || 0) + '</select></td>' +
       '<td>' + mine.length + '</td><td>' + mp.length + '</td><td>' + money(ventas) + '</td><td><b>' + money(gan) + '</b></td>' +
       '<td>' + (activo ? "✅ Activo" : "⛔ Inactivo") + ' <button type="button" class="btn small vendToggle" data-user="' + esc(u.usuario) + '">' + (activo ? "Desactivar" : "Activar") + '</button></td></tr>';
@@ -2157,10 +2391,10 @@ function renderMiPortal(){
   var btn = document.getElementById("mpDisenadoraBtn"); if (btn) btn.href = url;
   var box = document.getElementById("mpProyectos");
   if (box) {
-    if (!P2) box.innerHTML = '<p class="muted">Cargando…</p>';
-    else if (!proys.length) box.innerHTML = '<p class="muted">Todavía no tienes proyectos. Cuando generas un estimado para un cliente, su proyecto se crea solo y aparece aquí con su estatus.</p>';
-    else box.innerHTML = '<div class="tableWrap"><table><thead><tr><th>Cliente</th><th>Tipo</th><th>Estatus</th><th>Total</th><th>Saldo</th></tr></thead><tbody>' + proys.map(function(p){
-      return '<tr><td><b>' + esc(p.cliente) + '</b></td><td>' + esc(p.tipo) + '</td><td>' + esc(p.etapa) + '</td><td>' + money(p.total) + '</td><td>' + money(p.saldo) + '</td></tr>';
+    if (!P2) box.innerHTML = '<p class="muted">' + L("loading") + '</p>';
+    else if (!proys.length) box.innerHTML = '<p class="muted">' + L("mp_no_projects") + '</p>';
+    else box.innerHTML = '<div class="tableWrap"><table><thead><tr><th>' + L("mp_th_client") + '</th><th>' + L("mp_th_type") + '</th><th>' + L("mp_th_status") + '</th><th>' + L("mp_th_total") + '</th><th>' + L("mp_th_balance") + '</th></tr></thead><tbody>' + proys.map(function(p){
+      return '<tr><td><b>' + esc(p.cliente) + '</b></td><td>' + esc(dispTipo(p.tipo)) + '</td><td>' + esc(dispEtapa(p.etapa)) + '</td><td>' + money(p.total) + '</td><td>' + money(p.saldo) + '</td></tr>';
     }).join("") + '</tbody></table></div>';
   }
 }
@@ -2178,11 +2412,11 @@ function saveMyMarkup(selId, msgId){
   var sel = document.getElementById(selId); if (!sel) return;
   var v = Number(sel.value || 0);
   apiCall("panel_user_markup", { markup: v }).then(function(r){
-    if (!r.ok) { showMsg(msgId, r.error || "No se pudo guardar el markup.", false); return; }
+    if (!r.ok) { showMsg(msgId, r.error || L("mk_save_fail"), false); return; }
     if (DATA) DATA.markup = v;
-    showMsg(msgId, "✅ Tu markup quedó en " + v + "%.", true);
+    showMsg(msgId, L("mk_saved").replace("{v}", v), true);
     renderMiPortal(); renderDisenadoras();
-  }).catch(function(){ showMsg(msgId, "Sin conexión con el servidor.", false); });
+  }).catch(function(){ showMsg(msgId, L("no_conn"), false); });
 }
 var mpSave = document.getElementById("mpMarkupSave");
 if (mpSave) mpSave.addEventListener("click", function(){ saveMyMarkup("mpMarkupSel", "mpMarkupMsg"); });
@@ -2201,7 +2435,7 @@ if (nvBtn) nvBtn.addEventListener("click", function(){
     document.getElementById("nvNombre").value = "";
     document.getElementById("nvTelefono").value = "";
     loadAll();
-  }).catch(function(){ showMsg("nvMsg", "Sin conexión con el servidor.", false); });
+  }).catch(function(){ showMsg("nvMsg", L("no_conn"), false); });
 });
 
 document.addEventListener("change", function(e){
@@ -2210,7 +2444,7 @@ document.addEventListener("change", function(e){
     apiCall("panel_user_markup", { target: user, markup: Number(e.target.value) }).then(function(r){
       showMsg("appMsg", r.ok ? ("✅ Markup de " + user + " guardado: " + e.target.value + "%") : (r.error || "No se pudo guardar el markup."), !!r.ok);
       if (r.ok) loadAll();
-    }).catch(function(){ showMsg("appMsg", "Sin conexión con el servidor.", false); });
+    }).catch(function(){ showMsg("appMsg", L("no_conn"), false); });
   }
 });
 document.addEventListener("click", function(e){
@@ -2219,7 +2453,51 @@ document.addEventListener("click", function(e){
     apiCall("panel_user_toggle", { target: user }).then(function(r){
       showMsg("appMsg", r.ok ? "✅ Acceso actualizado." : (r.error || "No se pudo cambiar el acceso."), !!r.ok);
       if (r.ok) loadAll();
-    }).catch(function(){ showMsg("appMsg", "Sin conexión con el servidor.", false); });
+    }).catch(function(){ showMsg("appMsg", L("no_conn"), false); });
+  }
+});
+/* v4.6: cambiar el username (vendedor o administrador) con editor en
+   la misma celda. Al renombrar a un vendedor su clave vuelve a ser
+   su teléfono; al renombrarse el propio admin, su clave no cambia y
+   la sesión abierta se actualiza al nuevo usuario. */
+document.addEventListener("click", function(e){
+  if (!e.target || !e.target.classList) return;
+  if (e.target.classList.contains("vendRename")) {
+    var user = e.target.getAttribute("data-user");
+    var td = e.target.closest("td"); if (!td) return;
+    td.innerHTML = '<input type="text" class="vendRenameInput" value="' + esc(user) + '" style="max-width:140px" autocomplete="off"> ' +
+      '<button type="button" class="btn small green vendRenameSave" data-user="' + esc(user) + '">Guardar</button> ' +
+      '<button type="button" class="btn small vendRenameCancel">Cancelar</button>';
+    var inp = td.querySelector(".vendRenameInput"); if (inp) { inp.focus(); inp.select(); }
+  }
+  if (e.target.classList.contains("vendRenameCancel")) { renderVendedoresAdmin(); }
+  if (e.target.classList.contains("vendRenameSave")) {
+    var user2 = e.target.getAttribute("data-user");
+    var td2 = e.target.closest("td"); if (!td2) return;
+    var inp2 = td2.querySelector(".vendRenameInput"); if (!inp2) return;
+    var nuevo = String(inp2.value || "").toLowerCase().trim();
+    if (!nuevo || nuevo === user2) { showMsg("appMsg", "Escribe un usuario nuevo, distinto al actual (minúsculas, sin espacios).", false); return; }
+    var esYo = (user2 === CREDS.u);
+    apiCall("panel_user_rename", { target: user2, nuevo: nuevo }).then(function(r){
+      if (!r.ok) { showMsg("appMsg", r.error || "No se pudo cambiar el usuario.", false); return; }
+      var msg = "✅ Usuario cambiado: " + user2 + " → " + r.usuario + ".";
+      if (r.clave === "telefono") msg += " Su clave volvió a ser su teléfono (la inicial); avísale si la había cambiado.";
+      if (esYo) {
+        CREDS.u = r.usuario;
+        try { sessionStorage.setItem("panelCreds", JSON.stringify(CREDS)); } catch (err) {}
+        msg += " Es TU usuario de administrador: tu clave no cambió y la próxima vez entras como «" + r.usuario + "».";
+      }
+      showMsg("appMsg", msg, true);
+      loadAll();
+    }).catch(function(){ showMsg("appMsg", L("no_conn"), false); });
+  }
+});
+document.addEventListener("keydown", function(e){
+  if (e.target && e.target.classList && e.target.classList.contains("vendRenameInput") && e.key === "Enter") {
+    e.preventDefault();
+    var td3 = e.target.closest("td");
+    var btn3 = td3 ? td3.querySelector(".vendRenameSave") : null;
+    if (btn3) btn3.click();
   }
 });
 </script>
