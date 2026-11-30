@@ -732,7 +732,7 @@ var STCARD = {   trash: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
 };
 var STORAGES = [
   { id: 'single',    w: 1.4167, hIn: 24, card: 'assets/lista-puerta-sencilla.jpg',  name:{es:'Puerta sencilla 17×24″',en:'Single door 17×24″'}, price: 49.99 },
-  { id: 'double',    w: 2.5,  hIn: 21,   card: 'assets/lista-puerta-doble.jpg',     name:{es:'Doble puerta 30×21″',en:'Double door 30×21″'}, price: 79.99 },
+  { id: 'double',    w: 2.875,  hIn: 21,   card: 'assets/lista-puerta-doble.jpg',     name:{es:'Doble puerta 30×21″',en:'Double door 30×21″'}, price: 79.99 },
   { id: 'gavetero',  w: 1.5,    hIn: 23.63,   card: 'assets/lista-gavetero.jpg',        name:{es:'Gavetero 3 cajones 18″',en:'3-drawer unit 18″'}, price: 129.99 },
   { id: 'doblecajon',w: 2.5,    hIn: 9.63, card: 'assets/lista-doble-gavetero.jpg',  name:{es:'Doble cajón 30″',en:'Double drawer 30″'}, price: 139.99 },
   { id: 'trash',     w: 1.5,    hIn: 23.5, card: 'assets/lista-basura.jpg',          name:{es:'Basurero extraíble estándar',en:'Trash Drawer Standard'}, price: 119.99 },
@@ -742,6 +742,12 @@ var STORAGES = [
    su tamaño de catálogo 30×21″ (w 2.5, hIn 21) y la puerta sencilla al
    de su nombre, 17×24″ (hIn 24); los demás conservan su ancho de
    catálogo y su alto hIn derivado del aspecto de su foto real. */
+/* v3.25 · ANCHO REAL DE LA DOBLE PUERTA (regla de fidelidad de Legra):
+   la unidad real de su foto mide 34.5″ de ancho × 20.78″ de alto, así
+   que el frente se dibuja a w=2.875 ft (34.5″); el alto de instalación
+   sigue siendo el común de 21″ de la v3.22. El NOMBRE de catálogo
+   («Doble puerta 30×21″») NO se tocó: renombrarlo es decisión de Legra
+   (pregunta abierta desde la v3.20). */
 /* v13 · FRENTES REALES (dictado 2026-11-08): la foto de CADA módulo que
    Legra subió, embebida por build_v13.py. El alto hIn de cada módulo
    sale del aspecto de su foto (ancho = el del catálogo): la foto NUNCA
@@ -1181,7 +1187,7 @@ function topMatFor(stone, u0, v0, u1, v1, spanW, spanD){
    de 4 piezas con un HUECO REAL sobre la cubeta (antes era una caja
    sólida y «dentro» del sink se veía la piedra — correcciones 5/6) */
 function buildCountertop(g, sm, stone, L){
-  var W = L + 0.5, D = 2.42, cz = -0.04, th = CT_TOP - BODY_TOP, cy = (BODY_TOP + CT_TOP) / 2;
+  var W = L + 0.5, D = 2.0833, cz = 0.0417, th = CT_TOP - BODY_TOP, cy = (BODY_TOP + CT_TOP) / 2;   /* v3.25 · encimera de 25″ reales (estándar de Legra): parte trasera a ras con el fondo del cuerpo (z=-1.0) y vuelo frontal de 1″ — antes D=2.42 (29″) centrada, con 2″ de vuelo también por detrás */
   var x0 = -W / 2, x1 = W / 2, z0 = cz - D / 2, z1 = cz + D / 2;
   function piece(px0, pz0, px1, pz1){
     var w = px1 - px0, d = pz1 - pz0;
@@ -1454,7 +1460,7 @@ function buildKitchen(){
   }
 
   /* ===== cuerpo principal ===== */
-  if (!movil) B(g, 0, bodyBottom / 2, -0.04, L - 0.12, bodyBottom, 1.96, matSolid('#0d0f0e', 0.8, 0)); // zócalo en sombra
+  if (!movil) B(g, 0, bodyBottom / 2, 0, L - 0.12, bodyBottom, 1.88, matSolid('#0d0f0e', 0.8, 0)); // zócalo en sombra · v3.25 · fondo acorde al cuerpo de 24″ (mismo rebaje de ≈0.06 por lado)
   function bodyMatsSliced(repY, offY){
     var ms = [
       panelMaterial(pIdx, 2), panelMaterial(pIdx, 2),
@@ -1468,6 +1474,11 @@ function buildKitchen(){
   }
   /* v10 · fondo REAL de la cocina: 25″ — el cuerpo crece hacia atrás y
      el frente queda en z=1.0 para no mover puertas, equipos ni asas */
+  /* v3.25 · FONDO AL ESTÁNDAR REAL (corrección quirúrgica, reporte de
+     Legra «se ve poco profunda»): cuerpo de 24″ (2.0 ft) con el frente
+     fijo en z=1.0 — puertas, equipos y asas NO se mueven — y la parte
+     trasera en z=-1.0; la encimera (25″) va a ras por detrás y vuela
+     1″ al frente. Antes: cuerpo 25″ y encimera de 29″. */
   if (cfg.equip.sink.on){
     /* v14 · con el sink encendido, la parte alta del cuerpo se construye
        como MARCO perimetral hueco (2.10 → tope) sobre la caja baja: si el
@@ -1480,8 +1491,8 @@ function buildKitchen(){
     var lowFrac = lowH / bodyH, upFrac = upH / bodyH;
     var bodyG = new THREE.Group(); bodyG.name = 'body';
     var lowMats = bodyMatsSliced(lowFrac, 0);
-    var lowBody = new THREE.Mesh(new THREE.BoxGeometry(L, lowH, 2.0833), lowMats);
-    lowBody.position.set(0, bodyBottom + lowH / 2, -0.0417);
+    var lowBody = new THREE.Mesh(new THREE.BoxGeometry(L, lowH, 2.0), lowMats);
+    lowBody.position.set(0, bodyBottom + lowH / 2, 0);
     lowBody.castShadow = true; lowBody.receiveShadow = true;
     bodyG.add(lowBody);
     bodyG.material = lowMats;
@@ -1493,19 +1504,19 @@ function buildKitchen(){
       bodyG.add(fp);
     }
     framePiece(L, 0.1, 0, 0.95, [darkM, darkM, darkM, darkM, upMats[4], darkM]);
-    framePiece(L, 0.1, 0, -1.0333, [darkM, darkM, darkM, darkM, darkM, upMats[5]]);
-    framePiece(0.1, 1.8833, -L / 2 + 0.05, -0.0417, [darkM, upMats[0], darkM, darkM, darkM, darkM]);
-    framePiece(0.1, 1.8833, L / 2 - 0.05, -0.0417, [upMats[1], darkM, darkM, darkM, darkM]);
+    framePiece(L, 0.1, 0, -0.95, [darkM, darkM, darkM, darkM, darkM, upMats[5]]);
+    framePiece(0.1, 1.8, -L / 2 + 0.05, 0, [darkM, upMats[0], darkM, darkM, darkM, darkM]);
+    framePiece(0.1, 1.8, L / 2 - 0.05, 0, [upMats[1], darkM, darkM, darkM, darkM]);
     g.add(bodyG);
   } else {
-    var body = new THREE.Mesh(new THREE.BoxGeometry(L, bodyH, 2.0833), bodyMatsSliced(null, 0));
-    body.position.set(0, bodyBottom + bodyH / 2, -0.0417);
+    var body = new THREE.Mesh(new THREE.BoxGeometry(L, bodyH, 2.0), bodyMatsSliced(null, 0));
+    body.position.set(0, bodyBottom + bodyH / 2, 0);
     body.castShadow = true; body.receiveShadow = true; body.name = 'body';
     g.add(body);
   }
   /* esquineros: PLANOS del mismo color (v12.1 — la corrección 8 quedó superada por el dictado del 2026-11-07) */
   var corners = new THREE.Group(); corners.name = 'corners';
-  [[x0, -1.0833], [x0, 1], [x1, -1.0833], [x1, 1]].forEach(function(c){
+  [[x0, -1], [x0, 1], [x1, -1], [x1, 1]].forEach(function(c){
     B(corners, c[0], bodyBottom + bodyH / 2, c[1], 0.15, bodyH, 0.15, cornerFlatMaterial(pIdx));   /* v16 · esquinero LISO: ventana plana de la misma textura del panel */
   });
   g.add(corners);
@@ -1554,7 +1565,7 @@ function buildKitchen(){
     var bsM = stoneMats(stMain);
     var bsArr = [bsM.edge, bsM.edge, bsM.top, bsM.dark, bsM.top, bsM.edge];
     var bs = new THREE.Mesh(new THREE.BoxGeometry(L + 0.5, bsH, 0.1), bsArr);
-    bs.position.set(0, CT_TOP + bsH / 2, -1.19); bs.castShadow = true; bs.receiveShadow = true; bs.name = 'backsplash';
+    bs.position.set(0, CT_TOP + bsH / 2, -0.94); bs.castShadow = true; bs.receiveShadow = true; bs.name = 'backsplash';   /* v3.25 · sobre la encimera de 25″, en su borde trasero (antes -1.19, sobre la de 29″) */
     g.add(bs);
   }
   /* equipos de la encimera */
