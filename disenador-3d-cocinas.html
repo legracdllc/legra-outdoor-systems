@@ -2611,6 +2611,7 @@ function updateSelbox(){
     if (typeof vendSyncAdj === 'function') vendSyncAdj();
     var bc = $('btnCta'); if (bc) bc.textContent = DL('📨 REGISTRAR ESTIMADO', '📨 REGISTER ESTIMATE');
   }
+  if (typeof vendRegBtnCheck === 'function') vendRegBtnCheck();   /* v3.28 · si este estimado ya se registró, el botón de registro se mantiene oculto */
 }
 
 /* ================================================================
@@ -3351,6 +3352,30 @@ render();
 /* ===== v3.15 · registro del estimado del vendedor ===== */
 var VEND_RECEPTOR = "https://script.google.com/macros/s/AKfycbyfhzsyBcVwpVwXV0t9UfQIexUHCQKr_zMooFHzPofVZgV5usLDXZ77H4R5Sf7wytW0/exec";
 var vendSending = false;
+/* ===== v3.28 · BOTÓN DE REGISTRO QUE DESAPARECE (orden de Legra
+   2026-12-01): tras un registro EXITOSO, el botón «📨 REGISTRAR
+   ESTIMADO» se oculta para que el mismo estimado no se registre dos
+   veces. Se guarda una firma del estimado registrado (selección +
+   equipos + modelos + storages + markup + total); en cada recálculo
+   (updateSelbox) se compara: si el diseño cambió, la firma ya no
+   coincide, se borra la guardada y el botón reaparece. Si el registro
+   falla o el modal se cancela, no se guarda firma y el botón queda. */
+var vendRegSig = null;
+function vendEstSig(){
+  try {
+    var s = docSel();
+    return [s.type, s.sizeFt, s.island ? s.islandFt : 0, s.stone, s.islandStone || '', s.panel, s.backsplash,
+      JSON.stringify(cfg.equip), JSON.stringify(cfg.models), JSON.stringify(cfg.storages),
+      Math.round(VEND.markup * 100) / 100, Math.round(s.total * 100) / 100].join('|');
+  } catch (e) { return null; }
+}
+function vendRegBtnCheck(){
+  var bc = document.getElementById('btnCta');
+  if (!bc || typeof VEND === 'undefined' || !VEND.activo || !vendRegSig) return;
+  if (vendEstSig() === vendRegSig) { bc.style.display = 'none'; return; }
+  vendRegSig = null;   /* el diseño cambió: es otro estimado — el botón vuelve según la regla del paso */
+  bc.style.display = (typeof cfg !== 'undefined' && cfg.step === 6) ? '' : 'none';
+}
 /* ===== v3.22 · TÍTULO AUTOMÁTICO DEL PROYECTO (dictado de Legra, el
    mismo formato de las calculadoras): «Outdoor Kitchen» + iniciales
    del cliente (primera letra del nombre y primera letra del apellido)
@@ -3413,7 +3438,9 @@ function vendSendReg(){
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload)
   }).then(function(){
     vendSending = false;
+    vendRegSig = vendEstSig();   /* v3.28 · firma del estimado recién registrado */
     vendCloseReg();
+    var bcReg = document.getElementById('btnCta'); if (bcReg) bcReg.style.display = 'none';   /* v3.28 · registrado: el botón desaparece */
     toast(DL('✅ Estimado registrado. Tu ganancia de ', '✅ Estimate registered. Your profit of ') + fmtMoney(amt) + DL(' ya quedó en tu portal.', ' is now in your portal.'));
     /* v3.27 · Archivo automático de los 3 documentos al registrar: mismo
        flujo y payload que al abrir el «Documento del cliente». Si el archivo
@@ -3812,6 +3839,114 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   };
   var __od0 = openDoc;
   openDoc = function(kind){ if (kind === 'client') setTimeout(window.__archiveDocs, 60); __od0(kind); };
+  /* ---------- v3.29 · PANEL PARA COMPARTIR EL DOCUMENTO DEL CLIENTE ----------
+     Al generar el «Documento del cliente» (flujo intacto: ventana de
+     impresión + archivado silencioso) se muestra ADEMÁS un panel con las
+     opciones de compartir: ver el documento, email (mailto: con la
+     plantilla del idioma actual), WhatsApp (wa.me con la plantilla del
+     idioma actual) e imprimir. mailto:/wa.me no adjuntan solos: el
+     documento se abre con «Ver PDF» para guardarlo y adjuntarlo. */
+  var __odShare0 = openDoc;
+  openDoc = function(kind){
+    __odShare0(kind);
+    if (kind === 'client' && typeof cfg !== 'undefined' && cfg.sizeFt) {
+      setTimeout(function(){ try { docShareShow(); } catch (e) {} }, 450);
+    }
+  };
+  function docShareMsgs(){
+    var c = window.desClient();
+    var nom = (c.first || c.name || '').trim();
+    if (LANG === 'en') {
+      return {
+        wa: 'Hi ' + nom + ' 👋 I\'m sharing the document for your outdoor kitchen estimate from Legra\'s Outdoor Systems. I\'m here for any questions. Thank you for your trust!',
+        subject: 'Your outdoor kitchen estimate — Legra\'s Outdoor Systems',
+        body: 'Hi ' + nom + ',\n\nI\'m sharing the document for your outdoor kitchen estimate, prepared with our designer. You\'ll find the full details of your configuration and the total project price.\n\nI\'m available for any questions or changes.\n\nThank you for your trust,\nLegra\'s Outdoor Systems'
+      };
+    }
+    return {
+      wa: 'Hola, ' + nom + ' 👋 Le comparto el documento de su estimado de cocina exterior de Legra\'s Outdoor Systems. Quedo atento a cualquier pregunta. ¡Gracias por su confianza!',
+      subject: 'Su estimado de cocina exterior — Legra\'s Outdoor Systems',
+      body: 'Hola, ' + nom + ':\n\nLe comparto el documento de su estimado de cocina exterior, preparado con nuestro diseñador. En él encontrará el detalle completo de su configuración y el precio total del proyecto.\n\nQuedo atento a cualquier pregunta o ajuste.\n\nGracias por su confianza,\nLegra\'s Outdoor Systems'
+    };
+  }
+  function docShareShow(){
+    var old = document.getElementById('docSharePanel');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var c = window.desClient();
+    var m = docShareMsgs();
+    var blobUrl = null;
+    function getUrl(){
+      if (!blobUrl) blobUrl = URL.createObjectURL(new Blob([docClientHTML()], { type: 'text/html' }));
+      return blobUrl;
+    }
+    var ov = document.createElement('div');
+    ov.id = 'docSharePanel';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#fff;color:#14231a;border-radius:14px;max-width:420px;width:100%;padding:20px 20px 14px;box-shadow:0 18px 50px rgba(0,0,0,.35);';
+    var h = document.createElement('h3');
+    h.textContent = DL('Compartir documento', 'Share document');
+    h.style.cssText = 'margin:0 0 2px;font-size:18px;color:#004020;';
+    var sub = document.createElement('div');
+    sub.textContent = docEstNo() + (c.name ? ' · ' + c.name : '');
+    sub.style.cssText = 'font-size:13px;opacity:.75;margin-bottom:12px;';
+    card.appendChild(h); card.appendChild(sub);
+    function mkBtn(label){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.style.cssText = 'display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid #004020;border-radius:10px;background:#f2f7f3;color:#14231a;font-size:15px;cursor:pointer;';
+      return b;
+    }
+    function mkLink(label, href){
+      var a = document.createElement('a');
+      a.textContent = label;
+      a.style.cssText = 'display:block;width:100%;box-sizing:border-box;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid #004020;border-radius:10px;background:#f2f7f3;color:#14231a;font-size:15px;cursor:pointer;text-decoration:none;';
+      if (href) { a.href = href; } else { a.style.opacity = '.45'; a.style.pointerEvents = 'none'; }
+      return a;
+    }
+    var bView = mkBtn(DL('📄 Ver PDF', '📄 View PDF'));
+    bView.id = 'docShareView';
+    bView.addEventListener('click', function(){ window.open(getUrl(), '_blank'); });
+    card.appendChild(bView);
+    var mailHref = c.email ? ('mailto:' + c.email + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body)) : '';
+    var aMail = mkLink(DL('📧 Enviar por email', '📧 Send by email'), mailHref);
+    aMail.id = 'docShareMail';
+    card.appendChild(aMail);
+    var digits = (c.phone || '').replace(/\D/g, '');
+    if (digits.length === 10) digits = '1' + digits;
+    var waHref = digits ? ('https://wa.me/' + digits + '?text=' + encodeURIComponent(m.wa)) : '';
+    var aWa = mkLink(DL('💬 Enviar por WhatsApp', '💬 Send by WhatsApp'), waHref);
+    aWa.id = 'docShareWa';
+    aWa.target = '_blank'; aWa.rel = 'noopener';
+    card.appendChild(aWa);
+    var bPrint = mkBtn(DL('🖨️ Imprimir', '🖨️ Print'));
+    bPrint.id = 'docSharePrint';
+    bPrint.addEventListener('click', function(){
+      var w = window.open(getUrl(), '_blank');
+      if (!w) return;
+      var done = false;
+      function go(){ if (done) return; done = true; try { w.focus(); w.print(); } catch (e) {} }
+      try { w.onload = go; } catch (e) {}
+      setTimeout(go, 900);
+    });
+    card.appendChild(bPrint);
+    var note = document.createElement('p');
+    note.textContent = DL('El correo y el WhatsApp se abren con el mensaje listo: adjunta el documento con «Ver PDF» (ábrelo y guárdalo) antes de enviar.', 'The email and WhatsApp open with the message ready: attach the document with "View PDF" (open and save it) before sending.');
+    note.style.cssText = 'font-size:12px;opacity:.7;margin:4px 0 10px;';
+    card.appendChild(note);
+    var bClose = mkBtn(DL('Cerrar', 'Close'));
+    bClose.id = 'docShareClose';
+    bClose.style.textAlign = 'center';
+    bClose.style.background = '#004020';
+    bClose.style.color = '#fff';
+    bClose.addEventListener('click', function(){ if (ov.parentNode) ov.parentNode.removeChild(ov); });
+    card.appendChild(bClose);
+    ov.addEventListener('click', function(e){ if (e.target === ov && ov.parentNode) ov.parentNode.removeChild(ov); });
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  }
+
 
   /* ---------- acciones del documento (email / WhatsApp) ---------- */
   window.__docSend = function(action, kind){
