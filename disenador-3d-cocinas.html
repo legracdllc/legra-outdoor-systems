@@ -1187,7 +1187,7 @@ function topMatFor(stone, u0, v0, u1, v1, spanW, spanD){
    de 4 piezas con un HUECO REAL sobre la cubeta (antes era una caja
    sólida y «dentro» del sink se veía la piedra — correcciones 5/6) */
 function buildCountertop(g, sm, stone, L){
-  var W = L + 0.5, D = 2.0833, cz = 0.0417, th = CT_TOP - BODY_TOP, cy = (BODY_TOP + CT_TOP) / 2;   /* v3.25 · encimera de 25″ reales (estándar de Legra): parte trasera a ras con el fondo del cuerpo (z=-1.0) y vuelo frontal de 1″ — antes D=2.42 (29″) centrada, con 2″ de vuelo también por detrás */
+  var W = L + 0.5, D = 2.42, cz = -0.04, th = CT_TOP - BODY_TOP, cy = (BODY_TOP + CT_TOP) / 2;   /* REVERSIÓN 2026-11-30 · decisión de Legra «profunda como estaba»: encimera flotante de 29.04″ (D=2.42) centrada (cz=-0.04), con 2″ de vuelo también por detrás — sin efecto el cambio de la v3.25 (25″ a ras) */
   var x0 = -W / 2, x1 = W / 2, z0 = cz - D / 2, z1 = cz + D / 2;
   function piece(px0, pz0, px1, pz1){
     var w = px1 - px0, d = pz1 - pz0;
@@ -1460,7 +1460,7 @@ function buildKitchen(){
   }
 
   /* ===== cuerpo principal ===== */
-  if (!movil) B(g, 0, bodyBottom / 2, 0, L - 0.12, bodyBottom, 1.88, matSolid('#0d0f0e', 0.8, 0)); // zócalo en sombra · v3.25 · fondo acorde al cuerpo de 24″ (mismo rebaje de ≈0.06 por lado)
+  if (!movil) B(g, 0, bodyBottom / 2, -0.04, L - 0.12, bodyBottom, 1.96, matSolid('#0d0f0e', 0.8, 0)); // zócalo en sombra · REVERSIÓN 2026-11-30 · fondo acorde al cuerpo de 25″ (mismo rebaje de ≈0.06 por lado)
   function bodyMatsSliced(repY, offY){
     var ms = [
       panelMaterial(pIdx, 2), panelMaterial(pIdx, 2),
@@ -1474,11 +1474,13 @@ function buildKitchen(){
   }
   /* v10 · fondo REAL de la cocina: 25″ — el cuerpo crece hacia atrás y
      el frente queda en z=1.0 para no mover puertas, equipos ni asas */
-  /* v3.25 · FONDO AL ESTÁNDAR REAL (corrección quirúrgica, reporte de
-     Legra «se ve poco profunda»): cuerpo de 24″ (2.0 ft) con el frente
-     fijo en z=1.0 — puertas, equipos y asas NO se mueven — y la parte
-     trasera en z=-1.0; la encimera (25″) va a ras por detrás y vuela
-     1″ al frente. Antes: cuerpo 25″ y encimera de 29″. */
+  /* REVERSIÓN 2026-11-30 · decisión de Legra «profunda como estaba»:
+     sin efecto el cambio de fondo de la v3.25 (24″/25″ a ras) — vuelve
+     el fondo ANTERIOR: cuerpo de 25″ (2.0833 ft) con el frente fijo en
+     z=1.0 — puertas, equipos y asas NO se mueven — y la parte trasera
+     en z=-1.0833; la encimera (29.04″) flota centrada, con 2″ de vuelo
+     también por detrás. El ancho de la doble puerta de la v3.25
+     (34.5″) SÍ se queda. */
   if (cfg.equip.sink.on){
     /* v14 · con el sink encendido, la parte alta del cuerpo se construye
        como MARCO perimetral hueco (2.10 → tope) sobre la caja baja: si el
@@ -1491,8 +1493,8 @@ function buildKitchen(){
     var lowFrac = lowH / bodyH, upFrac = upH / bodyH;
     var bodyG = new THREE.Group(); bodyG.name = 'body';
     var lowMats = bodyMatsSliced(lowFrac, 0);
-    var lowBody = new THREE.Mesh(new THREE.BoxGeometry(L, lowH, 2.0), lowMats);
-    lowBody.position.set(0, bodyBottom + lowH / 2, 0);
+    var lowBody = new THREE.Mesh(new THREE.BoxGeometry(L, lowH, 2.0833), lowMats);
+    lowBody.position.set(0, bodyBottom + lowH / 2, -0.0417);
     lowBody.castShadow = true; lowBody.receiveShadow = true;
     bodyG.add(lowBody);
     bodyG.material = lowMats;
@@ -1504,19 +1506,19 @@ function buildKitchen(){
       bodyG.add(fp);
     }
     framePiece(L, 0.1, 0, 0.95, [darkM, darkM, darkM, darkM, upMats[4], darkM]);
-    framePiece(L, 0.1, 0, -0.95, [darkM, darkM, darkM, darkM, darkM, upMats[5]]);
-    framePiece(0.1, 1.8, -L / 2 + 0.05, 0, [darkM, upMats[0], darkM, darkM, darkM, darkM]);
-    framePiece(0.1, 1.8, L / 2 - 0.05, 0, [upMats[1], darkM, darkM, darkM, darkM]);
+    framePiece(L, 0.1, 0, -1.0333, [darkM, darkM, darkM, darkM, darkM, upMats[5]]);
+    framePiece(0.1, 1.8833, -L / 2 + 0.05, -0.0417, [darkM, upMats[0], darkM, darkM, darkM, darkM]);
+    framePiece(0.1, 1.8833, L / 2 - 0.05, -0.0417, [upMats[1], darkM, darkM, darkM, darkM]);
     g.add(bodyG);
   } else {
-    var body = new THREE.Mesh(new THREE.BoxGeometry(L, bodyH, 2.0), bodyMatsSliced(null, 0));
-    body.position.set(0, bodyBottom + bodyH / 2, 0);
+    var body = new THREE.Mesh(new THREE.BoxGeometry(L, bodyH, 2.0833), bodyMatsSliced(null, 0));
+    body.position.set(0, bodyBottom + bodyH / 2, -0.0417);
     body.castShadow = true; body.receiveShadow = true; body.name = 'body';
     g.add(body);
   }
   /* esquineros: PLANOS del mismo color (v12.1 — la corrección 8 quedó superada por el dictado del 2026-11-07) */
   var corners = new THREE.Group(); corners.name = 'corners';
-  [[x0, -1], [x0, 1], [x1, -1], [x1, 1]].forEach(function(c){
+  [[x0, -1.0833], [x0, 1], [x1, -1.0833], [x1, 1]].forEach(function(c){
     B(corners, c[0], bodyBottom + bodyH / 2, c[1], 0.15, bodyH, 0.15, cornerFlatMaterial(pIdx));   /* v16 · esquinero LISO: ventana plana de la misma textura del panel */
   });
   g.add(corners);
@@ -1565,7 +1567,7 @@ function buildKitchen(){
     var bsM = stoneMats(stMain);
     var bsArr = [bsM.edge, bsM.edge, bsM.top, bsM.dark, bsM.top, bsM.edge];
     var bs = new THREE.Mesh(new THREE.BoxGeometry(L + 0.5, bsH, 0.1), bsArr);
-    bs.position.set(0, CT_TOP + bsH / 2, -0.94); bs.castShadow = true; bs.receiveShadow = true; bs.name = 'backsplash';   /* v3.25 · sobre la encimera de 25″, en su borde trasero (antes -1.19, sobre la de 29″) */
+    bs.position.set(0, CT_TOP + bsH / 2, -1.19); bs.castShadow = true; bs.receiveShadow = true; bs.name = 'backsplash';   /* REVERSIÓN 2026-11-30 · sobre la encimera flotante de 29.04″, en su borde trasero (como estaba antes de la v3.25) */
     g.add(bs);
   }
   /* equipos de la encimera */
@@ -3619,13 +3621,13 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
       $('cbSummary').textContent = c.name + ' · ' + c.phone + ' · ' + window.desProjectTitle();
       msg.textContent = DL('✔ Datos completos — la diseñadora está desbloqueada.', '✔ Complete — the designer is unlocked.');
       msg.className = 'ok';
-      if (!wasValid) { $('cbBody').style.display = 'none'; $('cbChev').textContent = '▸'; $('cbToggle').setAttribute('aria-expanded', 'false'); }
+      if (!wasValid) { $('cbBody').style.display = 'none'; $('cbChev').textContent = '▸'; $('cbToggle').setAttribute('aria-expanded', 'false'); onResize3D(); }   /* fix gate-resize 2026-11-30 · al colapsar la barra el canvas CSS crece y sin re-medir el render se estira en vertical */
     } else {
       setGate(true);
       $('cbSummary').textContent = '';
       msg.textContent = DL('🔒 Completa la información del cliente para desbloquear la diseñadora.', '🔒 Complete the client information to unlock the designer.');
       msg.className = '';
-      if (wasValid) { $('cbBody').style.display = ''; $('cbChev').textContent = '▾'; $('cbToggle').setAttribute('aria-expanded', 'true'); }
+      if (wasValid) { $('cbBody').style.display = ''; $('cbChev').textContent = '▾'; $('cbToggle').setAttribute('aria-expanded', 'true'); onResize3D(); }   /* fix gate-resize 2026-11-30 · al re-expandir la barra el canvas CSS se encoge: re-medir */
     }
     wasValid = okAll;
     return okAll;
@@ -3635,6 +3637,7 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
     if (!wasValid) { $('cbBody').style.display = ''; return; }
     var b = $('cbBody'), open = b.style.display !== 'none';
     b.style.display = open ? 'none' : '';
+    onResize3D();   /* fix gate-resize 2026-11-30 · alternar la barra cambia el alto del canvas: re-medir */
     $('cbChev').textContent = open ? '▸' : '▾';
     $('cbToggle').setAttribute('aria-expanded', String(!open));
   });
