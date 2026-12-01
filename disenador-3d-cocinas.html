@@ -3387,6 +3387,14 @@ function vendSendReg(){
     vendSending = false;
     vendCloseReg();
     toast(DL('✅ Estimado registrado. Tu ganancia de ', '✅ Estimate registered. Your profit of ') + fmtMoney(amt) + DL(' ya quedó en tu portal.', ' is now in your portal.'));
+    /* v3.27 · Archivo automático de los 3 documentos al registrar: mismo
+       flujo y payload que al abrir el «Documento del cliente». Si el archivo
+       falla, el registro NO se afecta: solo un aviso discreto. */
+    try {
+      if (typeof window.__archiveDocsChecked === 'function') window.__archiveDocsChecked(function(){ toast(DL('⚠️ Registrado, pero los documentos no se archivaron. Abre el «Documento del cliente» para archivarlos.', '⚠️ Registered, but the documents were not archived. Open the \"Client document\" to archive them.')); });
+      else if (typeof window.__archiveDocs === 'function') window.__archiveDocs();
+      else toast(DL('⚠️ Registrado, pero los documentos no se archivaron. Abre el «Documento del cliente» para archivarlos.', '⚠️ Registered, but the documents were not archived. Open the \"Client document\" to archive them.'));
+    } catch (e) { toast(DL('⚠️ Registrado, pero los documentos no se archivaron. Abre el «Documento del cliente» para archivarlos.', '⚠️ Registered, but the documents were not archived. Open the \"Client document\" to archive them.')); }
   }).catch(function(){
     vendSending = false;
     msg.style.color = '#a33';
@@ -3754,7 +3762,7 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   }
   function postDocs(p){
     try {
-      fetch(VEND_RECEPTOR, { method: 'POST', mode: 'no-cors',
+      return fetch(VEND_RECEPTOR, { method: 'POST', mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) });
     } catch (e) {}
   }
@@ -3763,6 +3771,15 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   window.__archiveDocs = function(){
     window.captureViews3D();
     postDocs(docsPayload(null));
+  };
+  /* v3.27 · Igual que __archiveDocs pero avisando si el archivo falla
+     (lo usa el registro del vendedor: registrar NUNCA falla por esto). */
+  window.__archiveDocsChecked = function(onFail){
+    try {
+      window.captureViews3D();
+      var pr = postDocs(docsPayload(null));
+      if (pr && typeof pr.catch === 'function') pr.catch(function(){ try { onFail(); } catch (e) {} });
+    } catch (e) { try { onFail(); } catch (e2) {} }
   };
   var __od0 = openDoc;
   openDoc = function(kind){ if (kind === 'client') setTimeout(window.__archiveDocs, 60); __od0(kind); };

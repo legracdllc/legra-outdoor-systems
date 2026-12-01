@@ -1141,7 +1141,8 @@ function renderProyectos(){
       '<span class="chip etapa">' + esc(p.etapa) + '</span></div>' +
       '<div class="muted" style="margin-top:6px">' + esc(p.fecha) +
       (p.codigo ? " · Estimado " + esc(shortCodeLabel(p.codigo)) : " · Proyecto manual") +
-      (p.telefono ? " · " + esc(p.telefono) : "") + "</div></div>";
+      (p.telefono ? " · " + esc(p.telefono) : "") + "</div>" +
+      (isAdmin() ? '<div style="margin-top:8px"><button type="button" class="miniBtn delBtn" data-del-proy="' + esc(p.id) + '">🗑 Eliminar</button></div>' : "") + "</div>";
   }).join("");
   Array.prototype.forEach.call($("proyList").querySelectorAll(".proyCard"), function(c){
     c.addEventListener("click", function(){ curProyId = c.getAttribute("data-proy"); renderProyDetail(curProyId); });
@@ -1229,6 +1230,9 @@ function renderProyDetail(id){
     '<div class="grid2" style="margin-top:10px"><div><label>Nota en la línea de tiempo</label><input id="pdNota"></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn small" id="pdNotaAdd">Agregar nota</button></div></div>' : "") +
     '<h3>Citas de este proyecto</h3>' + citasHtml +
     '<h3>Work Orders de este proyecto</h3>' + wosHtml +
+    (isAdmin() ? '<div class="delZone"><h3 style="color:var(--red);margin:0 0 4px">Zona de peligro</h3>' +
+      '<p class="muted" style="margin:0 0 8px">Eliminar este proyecto borra TODO lo que se generó con este diseño: el estimado, el proyecto, la carpeta de Drive con sus documentos, las work orders, las citas y el historial. El sistema te pedirá confirmación antes de borrar nada.</p>' +
+      '<button type="button" class="btn danger small" data-del-proy="' + esc(p.id) + '">🗑 Eliminar proyecto y todo lo generado</button></div>' : "") +
     '<div id="pdMsg" class="msg" style="margin-top:12px"></div>' +
   "</div>";
 
@@ -1481,6 +1485,7 @@ function renderQuotesTable(tableId, data, tabName, editable, boxId){
         estHtml +
         '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
         (editable ? '<button type="button" class="miniBtn" data-files="' + esc(code) + '">📎 Archivos</button>' : "") +
+        (editable ? '<button type="button" class="miniBtn delBtn" data-del-code="' + esc(code) + '" data-del-tab="' + esc(tabName) + '">🗑 Eliminar</button>' : "") +
         '<button type="button" class="miniBtn" data-est-toggle>▸ Ver especificaciones</button></span>' +
       "</div></div>" +
       '<div class="estSpecs hide">' + specs + "</div></div>";
@@ -2727,5 +2732,182 @@ document.addEventListener("keydown", function(e){
   }
 });
 </script>
+<style>
+.delBtn{color:var(--red);border-color:#e3b6b1}
+.delBtn:hover{background:#f9e9e7}
+.delZone{border:1px solid #e3b6b1;background:#fdf3f2;border-radius:12px;padding:14px 16px;margin-top:18px}
+#delOverlay{position:fixed;inset:0;background:rgba(10,20,16,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+#delOverlay.hide{display:none}
+.delCard{background:#fff;color:var(--ink);border-radius:14px;max-width:580px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.delCard h3{margin:0 0 6px;font-size:19px}
+.delList{margin:10px 0 4px;padding:0;list-style:none}
+.delList li{padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:14px}
+.delList li b{display:block}
+.delList li span{color:var(--muted);font-size:13px}
+.delCheck{display:flex;gap:9px;align-items:flex-start;margin:14px 0;font-size:14px;font-weight:600}
+.delCheck input{width:auto;margin-top:2px}
+.delBtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+#delConfirm:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.delRes{margin-top:12px;font-size:14px}
+.delRes li{margin-bottom:3px}
+</style>
+<div id="delOverlay" class="hide" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+  <div class="delCard">
+    <h3 id="delTitle">🗑 Eliminar proyecto y todo lo generado</h3>
+    <p class="muted" style="margin:0">Esto borra <b>todo lo que se generó con este diseño</b>, en la Base y en Drive. La carpeta va a la papelera de Drive; las filas de la Base se eliminan. Revisa la lista antes de confirmar:</p>
+    <ul class="delList" id="delList"></ul>
+    <div id="delForm">
+      <label class="delCheck"><input type="checkbox" id="delCheck"> <span>Entiendo que esto elimina todo lo generado por este diseño y que no se puede deshacer desde el panel.</span></label>
+      <div class="delBtns">
+        <button type="button" class="btn danger" id="delConfirm" disabled>Sí, eliminar todo</button>
+        <button type="button" class="btn" id="delCancel" style="background:#e7ece5">Cancelar</button>
+      </div>
+    </div>
+    <div class="delRes" id="delResult"></div>
+    <div class="delBtns" id="delCloseRow" style="display:none">
+      <button type="button" class="btn green" id="delClose">Cerrar</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ============ ELIMINAR PROYECTO / ESTIMADO (borrado total) ============
+   Botón «🗑 Eliminar» en Proyectos (tarjeta y detalle) y en las
+   tarjetas de Estimados. Abre un modal que LISTA todo lo que se va
+   a borrar y exige confirmación explícita en dos pasos (checkbox +
+   botón rojo). Recién entonces llama a la op del receptor
+   «panel_project_delete», que borra en cascada: estimado (Quotes o
+   Vendedores), proyecto, carpeta de Drive con sus documentos (a la
+   papelera), work orders, citas, eventos y —solo si no le quedan
+   otros proyectos— la ficha del cliente. Sin confirmación no se
+   envía NADA. */
+var DELCTX = null, DELBUSY = false;
+
+function delQuoteRow(tabName, code){
+  if (!DATA) return null;
+  var data = tabName === "Vendedores" ? DATA.vendedores : DATA.quotes;
+  if (!data || !data.head || !data.rows) return null;
+  var codeKey = null;
+  data.head.forEach(function(h){ if (/c[oó]digo/i.test(String(h))) codeKey = h; });
+  if (!codeKey) return null;
+  var found = null;
+  data.rows.forEach(function(r){ if (String(r[codeKey] || "") === String(code)) found = r; });
+  return found;
+}
+function delClienteKey(row){
+  if (!row) return "";
+  for (var k in row) { if (/cliente|nombre/i.test(k) && row[k]) return String(row[k]); }
+  return "";
+}
+function delTotalKey(row){
+  if (!row) return "";
+  for (var k in row) { if (/precio total|total/i.test(k) && row[k] !== "") return String(row[k]); }
+  return "";
+}
+function openDeleteModal(ctx){
+  DELCTX = ctx; DELBUSY = false;
+  var p = ctx.proyecto || null;
+  var items = [];
+  if (p) {
+    items.push({ b: "📁 Proyecto " + esc(p.id), s: esc(p.cliente || "Sin nombre") + " · " + esc(p.tipo || "") + " · Etapa " + esc(p.etapa || "") + " · Total " + money(p.total) + " · " + esc(p.fecha || "") });
+    if (p.codigo) items.push({ b: "🧾 Estimado " + esc(shortCodeLabel(p.codigo)), s: "Fila en «" + esc(p.tabOrigen || "Quotes") + "» · código completo " + esc(p.codigo) });
+    else items.push({ b: "🧾 Estimado", s: "Proyecto manual: no tiene estimado ligado" });
+  } else if (ctx.codigo) {
+    var qr = delQuoteRow(ctx.tab || "Quotes", ctx.codigo);
+    items.push({ b: "🧾 Estimado " + esc(shortCodeLabel(ctx.codigo)), s: "Fila en «" + esc(ctx.tab || "Quotes") + "»" + (qr ? " · " + esc(delClienteKey(qr)) + (delTotalKey(qr) ? " · " + esc(delTotalKey(qr)) : "") : "") + " · Este estimado no tiene proyecto ligado en el panel" });
+  }
+  if (p) {
+    if (p.carpeta) items.push({ b: "📎 Carpeta del cliente en Drive", s: "Con TODOS sus documentos (estimado, orden de trabajo, expediente). Va a la papelera de Drive." });
+    else items.push({ b: "📎 Carpeta en Drive", s: "Se buscará por el código del estimado en «Clients Request» / «Vendedor Request» y, si existe, va a la papelera con sus documentos." });
+    var wos = (P2 && P2.workorders || []).filter(function(w){ return w.proyectoId === p.id; });
+    var cts = (P2 && P2.citas || []).filter(function(c){ return c.proyectoId === p.id; });
+    items.push({ b: "🛠️ Work Orders vinculadas: " + wos.length, s: wos.length ? wos.map(function(w){ return esc(w.descripcion || w.id); }).join(" · ") : "Ninguna" });
+    items.push({ b: "📅 Citas vinculadas: " + cts.length, s: cts.length ? cts.map(function(c){ return esc((c.fecha || "") + " " + (c.tipo || "")); }).join(" · ") : "Ninguna" });
+    items.push({ b: "🕘 Historial del proyecto (línea de tiempo)", s: "Los eventos registrados de este proyecto en la Base" });
+    if (p.clienteId) {
+      var otros = (P2 && P2.proyectos || []).filter(function(q){ return q.clienteId === p.clienteId && q.id !== p.id; });
+      var cli = clienteById(p.clienteId);
+      if (!otros.length) items.push({ b: "👤 Ficha del cliente " + esc((cli && cli.nombre) || p.cliente || ""), s: "También se elimina: no le queda ningún otro proyecto" });
+      else items.push({ b: "👤 Ficha del cliente " + esc((cli && cli.nombre) || p.cliente || ""), s: "Se CONSERVA: tiene " + otros.length + " proyecto(s) más" });
+    }
+  } else {
+    items.push({ b: "📎 Carpeta en Drive", s: "Se buscará por el código del estimado y, si existe, va a la papelera con sus documentos." });
+  }
+  $("delList").innerHTML = items.map(function(it){ return "<li><b>" + it.b + "</b><span>" + it.s + "</span></li>"; }).join("");
+  $("delResult").innerHTML = "";
+  $("delForm").style.display = "";
+  $("delCloseRow").style.display = "none";
+  var chk = $("delCheck"); chk.checked = false;
+  var btn = $("delConfirm"); btn.disabled = true; btn.textContent = "Sí, eliminar todo";
+  $("delOverlay").classList.remove("hide");
+}
+function closeDeleteModal(){
+  if (DELBUSY) return;
+  $("delOverlay").classList.add("hide");
+  DELCTX = null;
+}
+function delShowResult(r){
+  var e = r.eliminado || {};
+  var lines = [];
+  if (e.proyecto) lines.push("Proyecto " + esc(e.proyecto.id) + " (" + esc(e.proyecto.cliente || "") + ")");
+  if (e.estimado) lines.push("Estimado en «" + esc(e.estimado.tab) + "» (" + esc(shortCodeLabel(e.estimado.codigo)) + ")");
+  if (e.carpeta) lines.push("Carpeta de Drive «" + esc(e.carpeta.nombre) + "» a la papelera (" + (e.carpeta.archivos || 0) + " archivo(s))");
+  if (e.workorders) lines.push("Work Orders: " + e.workorders);
+  if (e.citas) lines.push("Citas: " + e.citas);
+  if (e.eventos) lines.push("Eventos del historial: " + e.eventos);
+  if (e.cliente) lines.push("Ficha del cliente " + esc(e.cliente.nombre || e.cliente.id));
+  var html = '<p style="color:var(--accent);font-weight:700;margin:0 0 6px">✅ Eliminación completada:</p><ul style="margin:0;padding-left:18px">' +
+    (lines.length ? lines.map(function(x){ return "<li>" + x + "</li>"; }).join("") : "<li>Sin elementos que eliminar</li>") + "</ul>";
+  if (r.yaNoEstaba && r.yaNoEstaba.length) html += '<p class="muted" style="margin:8px 0 0">Ya no estaba(n): ' + r.yaNoEstaba.map(esc).join(", ") + ".</p>";
+  if (r.avisos && r.avisos.length) html += '<p class="muted" style="margin:4px 0 0">' + r.avisos.map(esc).join(" ") + "</p>";
+  $("delResult").innerHTML = html;
+  $("delForm").style.display = "none";
+  $("delCloseRow").style.display = "";
+}
+document.addEventListener("click", function(ev){
+  var t = ev.target && ev.target.closest ? ev.target.closest("[data-del-proy],[data-del-code]") : null;
+  if (!t) return;
+  ev.preventDefault(); ev.stopPropagation();
+  if (!isAdmin()) { showMsg("appMsg", "Solo el administrador puede eliminar.", false); return; }
+  var pid = t.getAttribute("data-del-proy");
+  var code = t.getAttribute("data-del-code");
+  if (pid) {
+    var p = proyById(pid);
+    if (!p) { showMsg("appMsg", "Proyecto no encontrado.", false); return; }
+    openDeleteModal({ proyecto: p, codigo: p.codigo || "", tab: p.tabOrigen || "" });
+  } else if (code) {
+    var byCode = (P2 && P2.proyectos || []).filter(function(q){ return q.codigo === code; })[0] || null;
+    openDeleteModal({ proyecto: byCode, codigo: code, tab: t.getAttribute("data-del-tab") || "" });
+  }
+}, true);
+$("delCheck").addEventListener("change", function(){ $("delConfirm").disabled = !this.checked || DELBUSY; });
+$("delCancel").addEventListener("click", closeDeleteModal);
+$("delClose").addEventListener("click", closeDeleteModal);
+$("delOverlay").addEventListener("click", function(ev){ if (ev.target === this) closeDeleteModal(); });
+document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") closeDeleteModal(); });
+$("delConfirm").addEventListener("click", function(){
+  if (!DELCTX || !$("delCheck").checked || DELBUSY) return;
+  DELBUSY = true;
+  var btn = $("delConfirm"); btn.disabled = true; btn.textContent = "Eliminando…";
+  var payload = {};
+  if (DELCTX.proyecto) { payload.id = DELCTX.proyecto.id; payload.codigo = DELCTX.proyecto.codigo || ""; }
+  else payload.codigo = DELCTX.codigo || "";
+  apiCall("panel_project_delete", payload).then(function(r){
+    DELBUSY = false;
+    if (!r.ok) {
+      $("delResult").innerHTML = '<p style="color:var(--red);font-weight:700;margin:0">No se pudo eliminar: ' + esc(r.error || "error desconocido") + "</p>";
+      btn.disabled = false; btn.textContent = "Sí, eliminar todo";
+      return;
+    }
+    if (curProyId && DELCTX.proyecto && curProyId === DELCTX.proyecto.id) { curProyId = ""; var d = $("proyDetail"); if (d) d.innerHTML = ""; }
+    delShowResult(r);
+    loadAll();
+  }).catch(function(){
+    DELBUSY = false;
+    $("delResult").innerHTML = '<p style="color:var(--red);font-weight:700;margin:0">Sin conexión con el servidor. Nada se eliminó; intenta de nuevo.</p>';
+    btn.disabled = false; btn.textContent = "Sí, eliminar todo";
+  });
+});
+</script>
+
 </body>
 </html>

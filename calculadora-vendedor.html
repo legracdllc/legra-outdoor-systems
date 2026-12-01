@@ -3877,13 +3877,17 @@ function __qWrap(name) {
     doc.addPage();
     doc.setFontSize(13);
     doc.text(DL('Vistas 3D de tu cocina', '3D views of your kitchen'), 14, 16);
-    var W = 182, H = Math.round(W * 0.5625);
+    var W = 182;
+    /* v3.27 · Alto según la proporción REAL de la captura (960x640 = 3:2).
+       Antes se forzaba 16:9 (0.5625) y la cocina salía aplastada («delgada»). */
+    var __hOf = function(img){ try { var pr = doc.getImageProperties(img); if (pr && pr.width > 0 && pr.height > 0) return Math.round(W * pr.height / pr.width); } catch (e) {} return Math.round(W * 2 / 3); };
+    var H = __hOf(v.front);
     doc.addImage(v.front, 'JPEG', 14, 22, W, H);
-    doc.addImage(v.iso, 'JPEG', 14, 22 + H + 8, W, H);
+    doc.addImage(v.iso, 'JPEG', 14, 22 + H + 8, W, __hOf(v.iso));
     doc.addPage();
     doc.setFontSize(13);
     doc.text(DL('Vista superior', 'Top view'), 14, 16);
-    doc.addImage(v.top, 'JPEG', 14, 22, W, H);
+    doc.addImage(v.top, 'JPEG', 14, 22, W, __hOf(v.top));
   };
   var __cv0 = window.clientSellerHTML;
   if (typeof __cv0 === 'function') {
