@@ -1018,7 +1018,7 @@ var LOGO_STRIP_DATA = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
 
           import_l: "Importar código de orden", import_ph: "Pega aquí el código LOS1-…",
           import_btn: "Cargar código", import_applied: "Código aplicado",
-          import_base: "markup base 45%", import_extra: "extra del vendedor",
+          import_base: "markup base 50%", import_extra: "extra del vendedor",
           import_price: "precio del vendedor",
           import_err: "Código no válido. Revisa que el código esté completo e inténtalo de nuevo.",
 
@@ -1149,7 +1149,7 @@ var LOGO_STRIP_DATA = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
 
           import_l: "Import order code", import_ph: "Paste the LOS1-… code here",
           import_btn: "Load code", import_applied: "Code applied",
-          import_base: "base markup 45%", import_extra: "seller extra",
+          import_base: "base markup 50%", import_extra: "seller extra",
           import_price: "seller price",
           import_err: "Invalid code. Check that the code is complete and try again.",
 
@@ -2122,7 +2122,7 @@ var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
         var totalCosts = subMaterials + labor + permits + taxes + logistics;
         var priceVal = 0, pctVal = 0;
         var grandTotal, effPct = 0;
-        // CLIENTE: precio base automático = costos totales ÷ (1 − 0.45) — el 45% del
+        // CLIENTE: precio base automático = costos totales ÷ (1 − 0.50) — el 50% del
         // precio es la ganancia (misma definición fijada para la calculadora principal).
         // El vendedor nunca ve este markup. Precio final = base × (1 + extra/100).
         var extraPct = sellerExtraPct();
@@ -2806,9 +2806,15 @@ var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
           doc.text(p[0], 14, y); doc.text(p[1], 196, y, { align: "right" }); y += 6;
         });
         y += 2;
-        doc.setFont("helvetica", "bold"); doc.setFontSize(13);
-        doc.text(grandLabel, 14, y); doc.text(grandVal, 196, y, { align: "right" }); y += 8;
-        return y;
+        /* R4 · el total cierra en banda verde oficial, como en el ejemplar */
+        if (y > 272) { doc.addPage(); y = 20; }
+        doc.setFillColor(0, 64, 32);
+        doc.rect(14, y - 4.6, 182, 9.4, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(12.5); doc.setTextColor(255, 255, 255);
+        doc.text(String(grandLabel).toUpperCase(), 17, y + 1.4);
+        doc.text(grandVal, 193, y + 1.4, { align: "right" });
+        doc.setTextColor(0, 0, 0);
+        return y + 10;
       }
       function fileSafe(s) { return (s || "EST").replace(/[^A-Za-z0-9-]+/g, ""); }
 
@@ -3422,12 +3428,12 @@ var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
         (document.head || document.documentElement).appendChild(s);
       })();
 
-      var SELLER_DIV = 0.55; // v34 (Panel v2.2): divisor del margen base (1 − 45%); la tienda (mat_profit) puede cambiarlo al cargar
+      var SELLER_DIV = 0.50; // 2026-12-01 (Legra): margen base del CLIENTE = 50% (divisor 1 − 0.50), FIJO en esta calculadora; la tienda ya no lo sobrescribe (mat_profit.seller_margin_pct es un valor compartido entre herramientas con márgenes distintos: cliente 50 · vendedor/interna 48 · diseñador 50/48 por modo)
       // ===== v34 (Panel v2.2): margen de ganancia desde la tienda =====
       // Segunda lectura de ?action=materiales (mismo patrón JSONP v33,
       // timeout de 4 s): aplica mat_profit SOLO si trae números válidos;
       // si la tienda no responde o no trae la tabla, quedan los valores
-      // incrustados de siempre, EXACTOS (divisor 0.55 = margen base 45%).
+      // incrustados de siempre, EXACTOS (divisor 0.50 = margen base 50%, fijo desde 2026-12-01).
       (function () {
         var PRC_API = "https://script.google.com/macros/s/AKfycbyfhzsyBcVwpVwXV0t9UfQIexUHCQKr_zMooFHzPofVZgV5usLDXZ77H4R5Sf7wytW0/exec";
         var PRC_TOKEN = "mat_10043294959ebe09fc965c65";
@@ -3436,11 +3442,13 @@ var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
           if (!d || !d.ok) return;
           try {
             var p = d.mat_profit || {}, changed = false;
-            if (isNum(p.seller_margin_pct) && p.seller_margin_pct > 0 && p.seller_margin_pct <= 99) {
-              SELLER_DIV = Math.round((1 - p.seller_margin_pct / 100) * 10000) / 10000;
-              changed = true;
-              try { ["es", "en"].forEach(function (lg) { if (typeof T !== "undefined" && T[lg] && typeof T[lg].import_base === "string") T[lg].import_base = T[lg].import_base.replace(/45%/, p.seller_margin_pct + "%"); }); } catch (e2) {}
-            }
+            // 2026-12-01 (Legra): el margen base de la calculadora del cliente
+            // es FIJO = 50% (SELLER_DIV = 0.50, arriba). mat_profit.seller_margin_pct
+            // es un valor compartido (la misma tienda alimenta herramientas con
+            // márgenes distintos) y ya no sobrescribe el divisor; solo se
+            // actualiza la etiqueta del código importado con el % de esta
+            // herramienta.
+            try { ["es", "en"].forEach(function (lg) { if (typeof T !== "undefined" && T[lg] && typeof T[lg].import_base === "string") T[lg].import_base = T[lg].import_base.replace(/45%/, "50%"); }); } catch (e2) {}
             if (changed && typeof recalc === "function") recalc();
           } catch (e) { /* si algo falla, quedan los valores incrustados */ }
         }
@@ -3465,7 +3473,7 @@ var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
       //   sto: índices de producto de storage (su largo = nº de storage) · st: piedra principal {m material, z corte, n nombre, q cant.}
       //   sb: backsplash 0/1 · bs: piedra del backsplash (misma forma que st)
       //   ip: cantidades de la isla {panels, perfil, channel, connC, connT, connH, wheels} · ist: piedra de la isla {m, z, n}
-      //   x: markup extra del vendedor % · p45: precio base (costos ÷ 0.55) · f: precio final al cliente · cc: costos totales
+      //   x: markup extra del vendedor % · p45: precio base (costos ÷ divisor del margen) · f: precio final al cliente · cc: costos totales
       //   pos (v27): posiciones de la distribución {grill, cooktop, sink, fridge, sto[], isto[]} con valores "l"/"c"/"r";
       //   los códigos anteriores a v27 no traen "pos" y se importan igual (las posiciones quedan en sus defaults).
       // v32 (2026-11-05): un equipo se retiró del catálogo de equipos. Como el
@@ -4227,9 +4235,38 @@ function __qWrap(name) {
     return false; // equip / island / other: cierre manual (selección múltiple)
   }
   var advTimer = null;
+  var advDone = new WeakMap();
   function checkAdvance(fs) {
-    /* v4.0: SIN avance automático — la sección se queda abierta y el
-       cliente avanza con el botón «Next» de cada sección. */
+    /* v4.1 (2026-12-01, pedido de Legra): CON avance automático — cuando
+       una sección se completa POR UN CAMBIO del cliente, avanza sola a la
+       siguiente tras ~500 ms, con el mismo gesto que su botón «Next».
+       Salvaguardas: (1) solo dispara en la transición incompleta →
+       completa: volver a una sección ya completa a revisar, o cambiar
+       una elección por otra, NO mueve la página; (2) si la sección deja
+       de estar completa o se cierra antes del plazo, se cancela;
+       (3) las secciones de selección múltiple (equipos / isla) no
+       auto-avanzan — secComplete() devuelve false — y se cierran con su
+       botón «Next», como siempre; (4) NUNCA se pulsa «Ver precio total»
+       (ese clic envía el presupuesto): la última sección solo desplaza
+       a los resultados, igual que su botón «Next»; (5) con el Step 2
+       bloqueado (faltan datos del cliente) no hay avance. */
+    var ksec = document.querySelector('section.card[aria-label="kitchen"]');
+    if (ksec && ksec.classList.contains("step-locked")) return;
+    if (!isOpen(fs)) return;
+    if (!secComplete(fs)) {
+      advDone.set(fs, false);
+      if (advTimer) { clearTimeout(advTimer); advTimer = null; }
+      return;
+    }
+    if (advDone.get(fs) && !advTimer) return; // ya estaba completa: es revisión
+    advDone.set(fs, true);
+    if (advTimer) clearTimeout(advTimer);
+    advTimer = setTimeout(function () {
+      advTimer = null;
+      if (!isOpen(fs) || !secComplete(fs)) return;
+      var b = fs.querySelector(".v40-next");
+      if (b) b.click();
+    }, 500);
   }
   kitchenForm.addEventListener("click", function (e) {
     var fs = e.target.closest ? e.target.closest("fieldset") : null;
