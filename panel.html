@@ -1486,6 +1486,7 @@ function renderQuotesTable(tableId, data, tabName, editable, boxId){
         '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
         (editable ? '<button type="button" class="miniBtn" data-files="' + esc(code) + '">📎 Archivos</button>' : "") +
         (editable ? '<button type="button" class="miniBtn delBtn" data-del-code="' + esc(code) + '" data-del-tab="' + esc(tabName) + '">🗑 Eliminar</button>' : "") +
+        (!editable && tabName === "Vendedores" ? '<button type="button" class="miniBtn" data-vend-open="' + esc(code) + '">📂 Abrir</button>' : "") +
         '<button type="button" class="miniBtn" data-est-toggle>▸ Ver especificaciones</button></span>' +
       "</div></div>" +
       '<div class="estSpecs hide">' + specs + "</div></div>";
@@ -1504,6 +1505,9 @@ function renderQuotesTable(tableId, data, tabName, editable, boxId){
   });
   Array.prototype.forEach.call(t.querySelectorAll("[data-files]"), function(b){
     b.addEventListener("click", function(){ loadFiles(boxId, tabName, b.getAttribute("data-files")); });
+  });
+  Array.prototype.forEach.call(t.querySelectorAll("[data-vend-open]"), function(b){
+    b.addEventListener("click", function(){ openVendEstimate(b.getAttribute("data-vend-open")); });
   });
   Array.prototype.forEach.call(t.querySelectorAll("[data-est-toggle]"), function(b){
     b.addEventListener("click", function(){
@@ -2255,10 +2259,12 @@ function renderDashboard(){
       '<div class="cell"><small>Citas pendientes</small><b>' + pend.length + "</b></div>" +
       '<div class="cell"><small>Por cobrar</small><b>' + money(totalSaldo) + "</b></div>" +
     "</div>" +
+    (isAdmin() ? '<div id="dashNotif"></div>' : "") +
     '<div class="card"><h3 style="margin-top:0">Proyectos por etapa</h3><div style="display:flex;gap:6px;flex-wrap:wrap">' + porEtapa + "</div></div>" +
     '<div class="card"><h3 style="margin-top:0">Próximas citas</h3>' + proxHtml + "</div>" +
     inspHtml +
     '<div class="card"><h3 style="margin-top:0">Saldos por cobrar</h3>' + saldoHtml + "</div>";
+  if (isAdmin()) loadNotifications();
 }
 
 /* ---------- Finanzas: contabilidad por proyecto ---------- */
@@ -2909,5 +2915,222 @@ $("delConfirm").addEventListener("click", function(){
 });
 </script>
 
+<style>
+#vendOverlay{position:fixed;inset:0;background:rgba(10,20,16,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+#vendOverlay.hide{display:none}
+.vendCard{background:#fff;color:var(--ink);border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.vendCard h3{margin:0 0 6px;font-size:19px}
+.vendCard h4{margin:18px 0 8px;font-size:15px}
+.msgThread{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fafcfa}
+.msgItem{padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:14px;background:#fff}
+.msgItem .mHead{font-size:12px;color:var(--muted);margin-bottom:2px}
+.notifBadge{display:inline-block;min-width:22px;text-align:center;background:#c0392b;color:#fff;border-radius:11px;padding:1px 7px;font-size:12px;font-weight:800;vertical-align:2px}
+.notifRow{cursor:pointer}
+.notifRow:hover{background:#f2f6f1}
+</style>
+<div id="vendOverlay" class="hide" role="dialog" aria-modal="true" aria-labelledby="vendTitle">
+  <div class="vendCard">
+    <h3 id="vendTitle">📂 Estimado</h3>
+    <div id="vendSummary"></div>
+    <h4>📎 Media — fotos y documentos</h4>
+    <div id="vendMediaList"><p class="muted">Cargando…</p></div>
+    <label>Subir archivos (fotos o documentos, máx. 10 MB cada uno)</label>
+    <input type="file" id="vendFileInput" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip">
+    <div id="vendMediaMsg" class="msg" style="margin-top:8px"></div>
+    <h4>💬 Mensajes para Legra</h4>
+    <div class="msgThread" id="vendMsgList"><p class="muted">Cargando…</p></div>
+    <label>Escribir un mensaje sobre este estimado</label>
+    <textarea id="vendMsgText" rows="3" placeholder="Ej.: el cliente pidió cambiar el color del panel…"></textarea>
+    <div class="delBtns">
+      <button type="button" class="btn green" id="vendMsgSend">Enviar mensaje</button>
+      <button type="button" class="btn" id="vendClose" style="background:#e7ece5">Cerrar</button>
+    </div>
+    <div id="vendMsgMsg" class="msg" style="margin-top:8px"></div>
+  </div>
+</div>
+<script>
+/* ============ VENDEDOR: MEDIA + MENSAJES POR ESTIMADO ============
+   En «Mis estimados», cada tarjeta del vendedor lleva el botón
+   «📂 Abrir»: abre el detalle del estimado con dos bloques nuevos:
+   · Media: subir fotos/documentos (uno por uno, máx. 10 MB) a la
+     carpeta del proyecto en Drive, subcarpeta «Media del vendedor»
+     (ops vendor_media_upload / vendor_media_list del receptor).
+   · Mensajes: hilo de mensajes al administrador ligado al estimado
+     (ops vendor_message_send / vendor_message_list). Le aparecen a
+     Legra en la tarjeta «🔔 Notificaciones» de su Dashboard.
+   El servidor valida en cada op que el estimado sea DEL vendedor
+   autenticado: nada de esto confía en el navegador. */
+var VENDCODE = "";
+
+function vendRowByCode(code){
+  if (!DATA || !DATA.vendedores || !DATA.vendedores.head || !DATA.vendedores.rows) return null;
+  var codeKey = null;
+  DATA.vendedores.head.forEach(function(h){ if (/c[oó]digo/i.test(String(h))) codeKey = h; });
+  if (!codeKey) return null;
+  var found = null;
+  DATA.vendedores.rows.forEach(function(r){ if (String(r[codeKey] || "") === String(code)) found = r; });
+  return found;
+}
+function vendHeadVal(row, re){
+  if (!row) return "";
+  for (var k in row) { if (re.test(k)) return row[k]; }
+  return "";
+}
+function openVendEstimate(code){
+  VENDCODE = code;
+  var r = vendRowByCode(code);
+  var cli = vendHeadVal(r, /cliente|nombre/i) || "Estimado";
+  var fecha = vendHeadVal(r, /fecha/i) || "";
+  var col = vendHeadVal(r, /colecci/i) || "";
+  var tot = vendHeadVal(r, /precio total|total/i);
+  var est = vendHeadVal(r, /^estatus$/i) || "";
+  $("vendTitle").textContent = "📂 " + cli;
+  $("vendSummary").innerHTML =
+    '<div class="specRow"><span class="k">Código</span><span class="v"><b>' + esc(shortCodeLabel(code)) + "</b></span></div>" +
+    (fecha ? '<div class="specRow"><span class="k">Fecha</span><span class="v">' + esc(fecha) + "</span></div>" : "") +
+    (col ? '<div class="specRow"><span class="k">Colección</span><span class="v">' + esc(col) + "</span></div>" : "") +
+    (tot !== "" && tot !== null && tot !== undefined ? '<div class="specRow"><span class="k">Precio total</span><span class="v">' + (typeof tot === "number" ? money(tot) : esc(tot)) + "</span></div>" : "") +
+    (est ? '<div class="specRow"><span class="k">Estatus</span><span class="v">' + esc(est) + "</span></div>" : "");
+  $("vendOverlay").classList.remove("hide");
+  loadVendMedia();
+  loadVendMensajes();
+}
+function closeVendEstimate(){ $("vendOverlay").classList.add("hide"); }
+
+function loadVendMedia(){
+  var box = $("vendMediaList"); if (!box) return;
+  box.innerHTML = '<p class="muted">Cargando…</p>';
+  apiCall("vendor_media_list", { code: VENDCODE }).then(function(r){
+    if (!r.ok) { box.innerHTML = '<p class="muted">' + esc(r.error || "No se pudo cargar la media") + "</p>"; return; }
+    if (!r.media || !r.media.length) { box.innerHTML = '<p class="muted">Todavía no has subido archivos a este estimado.</p>'; return; }
+    box.innerHTML = r.media.map(function(m){
+      return '<div class="listRow"><span>📄 <a href="' + esc(m.enlace) + '" target="_blank" rel="noopener">' + esc(m.archivo) + '</a></span><span class="right muted">' + esc(m.fecha) + "</span></div>";
+    }).join("");
+  }).catch(function(){ box.innerHTML = '<p class="muted">Sin conexión con el servidor.</p>'; });
+}
+
+function loadVendMensajes(){
+  var box = $("vendMsgList"); if (!box) return;
+  box.innerHTML = '<p class="muted">Cargando…</p>';
+  apiCall("vendor_message_list", { code: VENDCODE }).then(function(r){
+    if (!r.ok) { box.innerHTML = '<p class="muted">' + esc(r.error || "No se pudieron cargar los mensajes") + "</p>"; return; }
+    if (!r.mensajes || !r.mensajes.length) { box.innerHTML = '<p class="muted">Sin mensajes todavía. Escribe el primero abajo.</p>'; return; }
+    box.innerHTML = r.mensajes.map(function(m){
+      var leido = (String(m.leido).toLowerCase() === "sí" || String(m.leido).toLowerCase() === "si");
+      return '<div class="msgItem"><div class="mHead">' + esc(m.vendedor) + " · " + esc(m.fecha) + (leido ? " · ✓ leído" : " · sin leer") + '</div><div>' + esc(m.mensaje) + "</div></div>";
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }).catch(function(){ box.innerHTML = '<p class="muted">Sin conexión con el servidor.</p>'; });
+}
+
+/* Sube los archivos UNO por uno (cada uno es una llamada
+   vendor_media_upload con su base64), validando los 10 MB en el
+   navegador antes de leer el archivo. */
+function vendUploadFiles(files){
+  var list = Array.prototype.slice.call(files || []);
+  if (!list.length) return;
+  var i = 0, subidos = 0, malos = [];
+  function fin(){
+    if (malos.length) {
+      showMsg("vendMediaMsg", "⚠️ No se subió: " + malos.join(", ") + (subidos ? " · " + subidos + " sí subieron." : ""), false);
+    } else {
+      showMsg("vendMediaMsg", "✅ Archivos subidos.", true);
+    }
+    if (subidos) loadVendMedia();
+  }
+  function next(){
+    if (i >= list.length) { fin(); return; }
+    var file = list[i]; i++;
+    if (file.size > 10 * 1024 * 1024) {
+      malos.push("«" + file.name + "» (pasa de 10 MB)");
+      next(); return;
+    }
+    showMsg("vendMediaMsg", "Subiendo " + file.name + " (" + i + " de " + list.length + ")…", true);
+    var rd = new FileReader();
+    rd.onload = function(){
+      var b64 = String(rd.result).split(",")[1] || "";
+      apiCall("vendor_media_upload", { code: VENDCODE, fileName: file.name, mimeType: file.type || "application/octet-stream", dataB64: b64 }).then(function(r){
+        if (!r.ok) { malos.push("«" + file.name + "» (" + (r.error || "error") + ")"); }
+        else subidos++;
+        next();
+      }).catch(function(){ malos.push("«" + file.name + "» (sin conexión)"); next(); });
+    };
+    rd.onerror = function(){ malos.push("«" + file.name + "» (no se pudo leer)"); next(); };
+    rd.readAsDataURL(file);
+  }
+  next();
+}
+
+function vendSendMensaje(){
+  var ta = $("vendMsgText");
+  var txt = (ta.value || "").trim();
+  if (!txt) { showMsg("vendMsgMsg", "Escribe el mensaje antes de enviarlo.", false); return; }
+  var btn = $("vendMsgSend"); btn.disabled = true;
+  apiCall("vendor_message_send", { code: VENDCODE, mensaje: txt }).then(function(r){
+    btn.disabled = false;
+    if (!r.ok) { showMsg("vendMsgMsg", r.error || "No se pudo enviar", false); return; }
+    ta.value = "";
+    showMsg("vendMsgMsg", "✅ Mensaje enviado: le aparece a Legra en sus notificaciones.", true);
+    loadVendMensajes();
+  }).catch(function(){ btn.disabled = false; showMsg("vendMsgMsg", "Sin conexión con el servidor.", false); });
+}
+
+$("vendClose").addEventListener("click", closeVendEstimate);
+$("vendOverlay").addEventListener("click", function(ev){ if (ev.target === this) closeVendEstimate(); });
+document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") closeVendEstimate(); });
+$("vendFileInput").addEventListener("change", function(){ vendUploadFiles(this.files); this.value = ""; });
+$("vendMsgSend").addEventListener("click", vendSendMensaje);
+
+/* ============ ADMIN: TARJETA «🔔 NOTIFICACIONES» ============
+   Vive en el Dashboard del administrador, justo debajo de la fila
+   de KPIs (contenedor #dashNotif que renderDashboard inserta solo
+   para el admin). Se alimenta de la op panel_notifications:
+   mensajes sin leer (clic = marcar leído), estimados de
+   vendedores de los últimos 14 días (con marca «nuevo» según el
+   corte guardado en el servidor) y media reciente. El botón
+   «Marcar todo como leído» llama a
+   panel_notifications_mark_all_read. */
+function loadNotifications(){
+  var box = $("dashNotif"); if (!box) return;
+  apiCall("panel_notifications").then(function(r){
+    if (!r.ok) {
+      box.innerHTML = '<div class="card"><h3 style="margin-top:0">🔔 Notificaciones</h3><p class="muted">' + esc(r.error || "No se pudieron cargar") + "</p></div>";
+      return;
+    }
+    var badge = r.badge ? ' <span class="notifBadge">' + r.badge + "</span>" : "";
+    var msgHtml = (r.mensajes && r.mensajes.length) ? r.mensajes.map(function(m){
+      return '<div class="listRow notifRow" data-notif-msg="' + m.row + '" title="Clic para marcar como leído"><span>💬 <b>' + esc(m.vendedor) + "</b> · " + esc(m.cliente || "") + '</span><span>' + esc(m.extracto) + '</span><span class="right muted">' + esc(m.fecha) + "</span></div>";
+    }).join("") : '<p class="muted">Sin mensajes sin leer.</p>';
+    var estHtml = (r.estimados && r.estimados.length) ? r.estimados.map(function(e){
+      return '<div class="listRow"><span>' + (e.nuevo ? "🆕 " : "") + "🧾 <b>" + esc(shortCodeLabel(e.code)) + "</b> · " + esc(e.cliente || "") + '</span><span>' + esc(e.vendedor) + '</span><span class="right">' + (e.total !== "" && e.total !== null && e.total !== undefined ? "<b>" + money(e.total) + "</b> · " : "") + esc(e.fecha) + "</span></div>";
+    }).join("") : '<p class="muted">Sin estimados de vendedores en los últimos 14 días.</p>';
+    var medHtml = (r.media && r.media.length) ? r.media.map(function(m){
+      return '<div class="listRow"><span>' + (m.nuevo ? "🆕 " : "") + '📎 <a href="' + esc(m.enlace) + '" target="_blank" rel="noopener">' + esc(m.archivo) + "</a> · " + esc(m.cliente || "") + '</span><span>' + esc(m.vendedor) + '</span><span class="right muted">' + esc(m.fecha) + "</span></div>";
+    }).join("") : '<p class="muted">Sin archivos nuevos de vendedores en los últimos 14 días.</p>';
+    box.innerHTML = '<div class="card"><h3 style="margin-top:0">🔔 Notificaciones' + badge + "</h3>" +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><p class="muted" style="margin:0">Lo nuevo de tus vendedores: mensajes sin leer, estimados de los últimos 14 días y archivos subidos. Clic en un mensaje para marcarlo leído.</p>' +
+      '<button type="button" class="miniBtn" id="notifMarkAll">Marcar todo como leído</button></div>' +
+      "<h4>💬 Mensajes sin leer</h4>" + msgHtml +
+      "<h4>🧾 Estimados recientes de vendedores</h4>" + estHtml +
+      "<h4>📎 Media reciente</h4>" + medHtml + "</div>";
+    Array.prototype.forEach.call(box.querySelectorAll("[data-notif-msg]"), function(el){
+      el.addEventListener("click", function(){
+        apiCall("panel_message_mark_read", { row: Number(el.getAttribute("data-notif-msg")) }).then(function(rr){
+          if (!rr.ok) { showMsg("appMsg", rr.error || "No se pudo marcar como leído", false); return; }
+          loadNotifications();
+        });
+      });
+    });
+    var ma = $("notifMarkAll");
+    if (ma) ma.addEventListener("click", function(){
+      ma.disabled = true;
+      apiCall("panel_notifications_mark_all_read").then(function(rr){
+        if (!rr.ok) { showMsg("appMsg", rr.error || "No se pudo marcar todo como leído", false); ma.disabled = false; return; }
+        loadNotifications();
+      });
+    });
+  }).catch(function(){});
+}
+</script>
 </body>
 </html>
