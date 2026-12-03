@@ -305,6 +305,21 @@ body[data-step="5"] .stonepreview,body[data-step="6"] .stonepreview{display:bloc
       <label class="cb-sm"><span data-i18n="cliZip">ZIP *</span><input id="addr-zip" inputmode="numeric" autocomplete="off" placeholder="77449"></label>
     </div>
     <p id="cbMsg"></p>
+    <div id="cbAcceptRow" style="display:none;margin-top:10px">
+      <button type="button" id="cbAccept" style="background:#d7ac59;color:#14231a;border:0;border-radius:9px;padding:10px 22px;font-size:15px;font-weight:800;cursor:pointer">&#10004; Aceptar</button>
+      <span style="margin-left:10px;font-size:12.5px;color:#cfe3d8">Revisa que todo est&eacute; correcto antes de desbloquear.</span>
+    </div>
+  </div>
+</div>
+<div id="cbWarnModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10002;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;color:#14231a;border-radius:14px;max-width:430px;width:100%;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.35)">
+    <div id="cbWarnTitle" style="font-size:18px;font-weight:800;color:#8a6d1f;margin-bottom:8px">&#9888;&#65039; Revisa la informaci&oacute;n del cliente</div>
+    <p id="cbWarnBody" style="font-size:14px;line-height:1.55;margin:0 0 10px">Antes de seguir, haz un doble chequeo: con estos datos se generan el estimado y los documentos del cliente.</p>
+    <p id="cbWarnData" style="font-size:13.5px;background:#f2f7f3;border:1px solid #cfe3d8;border-radius:9px;padding:9px 12px;margin:0 0 16px"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" id="cbWarnReview" style="padding:10px 18px;border-radius:9px;border:1px solid #004020;background:#fff;color:#14231a;font-size:14.5px;cursor:pointer">Revisar</button>
+      <button type="button" id="cbWarnConfirm" style="padding:10px 18px;border-radius:9px;border:0;background:#004020;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer">Confirmar &mdash; todo est&aacute; correcto</button>
+    </div>
   </div>
 </div>
 <style>
@@ -2443,7 +2458,7 @@ var VEND = (function(){
     var mk = Math.max(0, Math.min(100, Math.round(Number(qs.get('markup') || 0))));
     var vd = String(qs.get('vendedor') || '').trim();
     var emb = /[?&]embed=1/.test(location.search);
-    return { markup: mk, vendedor: vd, activo: mk > 0 && !!vd && !emb };
+    return { markup: mk, vendedor: vd, activo: !!vd && !emb, viaSesion: false };
   } catch (e) { return { markup: 0, vendedor: '', activo: false }; }
 })();
 /* 2026-12-01 (Legra): margen base por modo — cliente 50% (divisor 0.50),
@@ -2923,29 +2938,625 @@ function docFoot(){
     + '<div class="printfoot">Legra’s Construction &amp; Development LLC · Legra’s Outdoor Systems · 22302 Flintlock Dr, Katy, TX 77449 · 346-213-1203 · legra-outdoor-systems.com</div></body></html>';
 }
 /* ---------- (1) documento del cliente ---------- */
+/* ================= v3.31 · FINAL PROPOSAL + DRAWINGS (ronda 2026-12-03) =================
+   Punto 8: el documento del cliente pasa a ser el «Final Proposal» con el
+   formato EXACTO del template de Patel (portada + scope 01–05 + connections
+   06–07 + garantía + acuerdo con firmas) y DESPUÉS las tres vistas del 3D,
+   cada una en su propia página completa (punto 6).
+   Punto 9: docDrawingsHTML() genera el CUARTO documento (drawings de
+   arquitectura, láminas A-101 / A-301 / R-101 / R-102) que viaja en el
+   payload type:'docs' como drawingsHtml/drawingsName y se archiva en
+   silencio en la carpeta del cliente — SOLO para el administrador: ningún
+   botón ni vista lo ofrece en la herramienta.
+   Punto 10: en las vistas y láminas ningún texto va encima de líneas ni de
+   números: títulos en banda propia, cotas con su banda despejada y rótulos
+   de bahía debajo del dibujo. */
+
+/* ---------- utilidades del Final Proposal ---------- */
+function fpFtIn(inches){
+  var t = Math.round(inches * 8) / 8, f = Math.floor(t / 12), r = t - f * 12;
+  var ri = Math.floor(r), fr = r - ri;
+  var frS = fr ? (' ' + (Math.round(fr * 8)) + '/8') : '';
+  return f + '′-' + ri + frS + '″';
+}
+function fpDateLong(){
+  var M = LANG === 'en'
+    ? ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER']
+    : ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+  var d = new Date();
+  return LANG === 'en' ? (M[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear())
+                       : (d.getDate() + ' DE ' + M[d.getMonth()] + ' DE ' + d.getFullYear());
+}
+function fpResidence(){
+  var c = window.desClient(), parts = (c.name || '').trim().split(/\s+/);
+  var last = (parts.length > 1 ? parts[parts.length - 1] : (parts[0] || 'CLIENT')).toUpperCase();
+  return LANG === 'en' ? (last + ' RESIDENCE') : ('RESIDENCIA ' + last);
+}
+function fpTypeAdj(){
+  var m = { movil: ['mobile', 'móvil'], modular: ['modular', 'modular'], permanente: ['permanent', 'permanente'] };
+  var t = m[cfg.type] || m.modular;
+  return LANG === 'en' ? t[0] : t[1];
+}
+function fpHead(no, label){
+  var c = window.desClient();
+  return '<div class="fp-hdr"><div><div class="fp-brand">LEGRA’S OUTDOOR SYSTEMS</div>'
+    + '<div class="fp-div">A division of Legra’s Construction &amp; Development LLC</div></div>'
+    + '<img class="fp-logo" src="' + DOC_LOGO_HDR + '" alt="Legra’s Outdoor Systems"></div>'
+    + '<div class="fp-agree"><span>' + DL('ESTIMATE & CONSTRUCTION AGREEMENT', 'ESTIMADO Y CONTRATO DE CONSTRUCCIÓN') + '</span><span>/</span><span>' + docEstNo() + '</span></div>';
+}
+function fpFoot(no){
+  return '<div class="fp-ftr"><span>' + esc(fpResidence()) + ' &nbsp;/&nbsp; ' + fpDateLong() + '</span><span>' + DL('AGREEMENT', 'ACUERDO') + ' &nbsp;/&nbsp; ' + no + '</span></div>';
+}
+function fpCSS(){
+  return '<style>'
+  + '@page{size:letter;margin:0}'
+  + '*{box-sizing:border-box}'
+  + 'body{margin:0;background:#fff;color:#26343a;font-family:Georgia,\'Times New Roman\',serif}'
+  + '.fp-page{padding:14mm 15mm 17mm;page-break-after:always;position:relative;min-height:243mm}'
+  + '.fp-hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #ddd3c2;padding-bottom:9px}'
+  + '.fp-brand{font-size:18.5px;letter-spacing:2.4px;font-weight:700;color:#1d2f33}'
+  + '.fp-div{font-size:9px;letter-spacing:1.7px;color:#8a7a5c;text-transform:uppercase;margin-top:3px}'
+  + '.fp-logo{height:50px;width:auto;display:block}'
+  + '.fp-agree{display:flex;justify-content:space-between;gap:8px;font-size:9.5px;letter-spacing:2px;color:#8a7a5c;text-transform:uppercase;margin:11px 0 2px;font-family:Arial,Helvetica,sans-serif}'
+  + '.fp-h1{font-size:26px;font-weight:600;color:#22343a;margin:12px 0 12px}'
+  + '.fp-h2{font-size:20.5px;font-weight:600;color:#22343a;margin:8px 0 14px}'
+  + '.fp-p{font-size:12.5px;line-height:1.65;margin:0 0 11px;text-align:justify}'
+  + '.fp-lab{font-size:10px;letter-spacing:2px;color:#a9834f;text-transform:uppercase;margin:15px 0 3px;font-family:Arial,Helvetica,sans-serif}'
+  + '.fp-price{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px solid #26343a;border-bottom:1.5px solid #26343a;padding:9px 0;font-size:14.5px;letter-spacing:.6px;margin:16px 0 7px}'
+  + '.fp-price b{font-size:16.5px}'
+  + '.fp-ftr{position:absolute;left:15mm;right:15mm;bottom:8mm;display:flex;justify-content:space-between;font-size:9px;letter-spacing:1.7px;color:#8a7a5c;text-transform:uppercase;border-top:1px solid #eee5d3;padding-top:6px;font-family:Arial,Helvetica,sans-serif}'
+  + '.fp-sec{display:flex;gap:13px;margin:0 0 13px}'
+  + '.fp-num{font-size:14.5px;color:#a9834f;font-weight:700;min-width:25px;padding-top:1px}'
+  + '.fp-sec h3{font-size:13.5px;margin:0 0 3px;color:#22343a;font-weight:600}'
+  + '.fp-sec p{font-size:12px;line-height:1.6;margin:0;text-align:justify}'
+  + '.fp-sig{display:flex;gap:44px;margin-top:52px}'
+  + '.fp-sig div{flex:1;border-top:1px solid #26343a;padding-top:6px;font-size:11.5px}'
+  + '.fp-viewpage{page-break-before:always;padding:10mm 11mm;position:relative;min-height:252mm}'
+  + '.fp-viewband{display:flex;justify-content:space-between;font-size:12.5px;letter-spacing:2.4px;color:#22343a;text-transform:uppercase;border-bottom:2.5px solid #14532d;padding-bottom:6px;margin-bottom:7px;font-family:Arial,Helvetica,sans-serif}'
+  + '.fp-viewpage img{width:100%;height:228mm;object-fit:contain;display:block}'
+  + '.fp-noprint{margin:0 0 10px}'
+  + '@media print{.fp-noprint{display:none}}'
+  + '</style>';
+}
+function fpSec(num, title, text){
+  return '<div class="fp-sec"><div class="fp-num">' + num + '</div><div><h3>' + esc(title) + '</h3><p>' + text + '</p></div></div>';
+}
+function fpPosWord(pos){
+  var w = posName(pos);
+  return w ? (w.charAt(0).toLowerCase() + w.slice(1)) : '';
+}
+/* ---------- textos generados del diseño real ---------- */
+function fpDescription(sel){
+  var c = window.desClient();
+  if (LANG === 'en') {
+    return 'Legra’s Construction &amp; Development LLC will furnish, fabricate and install a ' + fpTypeAdj() + ' ' + sel.sizeFt + '-foot outdoor kitchen for ' + esc(c.name)
+      + (sel.island ? ', with a ' + sel.islandFt + '-foot island,' : '')
+      + ' including the appliances, storage, gas and electrical connections, testing and cleanup. The structural assembly combines aluminum framing and galvanized steel components. We will select the finishes, hardware and equipment for the covered outdoor patio and verify their suitability before installation. A one-year contractor warranty covers all supplied equipment, materials, connections and installation labor.';
+  }
+  return 'Legra’s Construction &amp; Development LLC suministrará, fabricará e instalará una cocina exterior ' + fpTypeAdj() + ' de ' + sel.sizeFt + ' pies para ' + esc(c.name)
+    + (sel.island ? ', con una isla de ' + sel.islandFt + ' pies,' : '')
+    + ' incluyendo los equipos, el almacenamiento, las conexiones de gas y electricidad, las pruebas y la limpieza. La estructura combina perfilería de aluminio y componentes de acero galvanizado. Seleccionaremos los acabados, herrajes y equipos para el patio exterior techado y verificaremos que sean los adecuados antes de instalar. Una garantía del contratista de un año cubre todos los equipos, materiales, conexiones y mano de obra de instalación suministrados.';
+}
+function fpDesignFinish(sel, items){
+  var sto = items.filter(function(it){ return it.kind === 'storage'; });
+  var out = items.filter(function(it){ return it.key === 'outlets'; })[0];
+  var layout, parts = [];
+  if (LANG === 'en') {
+    layout = sel.island ? ('One straight run against the existing wall, with a ' + sel.islandFt + '-foot island,') : 'One straight run against the existing wall,';
+    parts.push(sel.panel + ' exterior panels');
+    parts.push(sel.stone + ' countertop' + (cfg.backsplash ? ' with a matching ' + cfg.backsplash + '-inch backsplash' : ''));
+    if (sto.length) parts.push('stainless-steel storage (' + sto.map(function(it){ return it.title; }).join(', ') + ')');
+    if (out) parts.push(out.title.toLowerCase() + ' in the countertop');
+    return layout + ' with ' + parts.join(', ') + '. The attached drawings show the layout and finish selections.';
+  }
+  layout = sel.island ? ('Una corrida recta contra la pared existente, con una isla de ' + sel.islandFt + ' pies,') : 'Una corrida recta contra la pared existente,';
+  parts.push('paneles exteriores ' + sel.panel);
+  parts.push('encimera de ' + sel.stone + (cfg.backsplash ? ' con backsplash a juego de ' + cfg.backsplash + ' pulgadas' : ''));
+  if (sto.length) parts.push('almacenamiento de acero inoxidable (' + sto.map(function(it){ return it.title; }).join(', ') + ')');
+  if (out) parts.push(out.title.toLowerCase() + ' en la encimera');
+  return layout + ' con ' + parts.join(', ') + '. Los planos adjuntos muestran la distribución y los acabados seleccionados.';
+}
+function fpScope04(items){
+  var s = [];
+  items.forEach(function(it){
+    if (it.kind === 'equip' && (it.key === 'grill' || it.key === 'cooktop' || it.key === 'sink')) {
+      s.push(LANG === 'en'
+        ? ('Install the ' + it.title + ' at the ' + fpPosWord(it.pos) + ' of the run.')
+        : ('Instalar ' + it.title + ' en ' + fpPosWord(it.pos) + ' de la corrida.'));
+    }
+  });
+  items.forEach(function(it){
+    if (it.key === 'faucet') {
+      s.push(LANG === 'en' ? ('Fit the ' + it.title + ' with the sink.') : ('Colocar ' + it.title + ' junto al fregadero.'));
+    } else if (it.key === 'fridge') {
+      s.push(LANG === 'en' ? ('Install the ' + it.title + ' at the ' + fpPosWord(it.pos) + ' of the front.') : ('Instalar ' + it.title + ' en ' + fpPosWord(it.pos) + ' del frente.'));
+    } else if (it.kind === 'storage') {
+      s.push(LANG === 'en'
+        ? ('Fit the ' + it.title + ' (' + it.specs[0] + ') at the ' + fpPosWord(it.pos) + ' of the front.')
+        : ('Colocar ' + it.title + ' (' + it.specs[0] + ') en ' + fpPosWord(it.pos) + ' del frente.'));
+    }
+  });
+  s.push(LANG === 'en'
+    ? 'Align the fronts and check door and drawer travel.'
+    : 'Alinear los frentes y comprobar el recorrido de puertas y gavetas.');
+  return s.join(' ');
+}
+function fpScope05(){
+  if (!(cfg.equip.outlets && cfg.equip.outlets.on)) {
+    return LANG === 'en'
+      ? 'No countertop outlets are included in this design. Power for the selected appliances is covered in section 06.'
+      : 'Este diseño no incluye tomacorrientes en la encimera. La alimentación de los equipos seleccionados se cubre en la sección 06.';
+  }
+  var pts = outletPositions(cfg.sizeFt);
+  var L = cfg.sizeFt;
+  var where = pts.map(function(p){ return fpFtIn((p + L / 2) * 12); });
+  var m = MODELS.outlets[cfg.models.outlets];
+  var model = m ? nm(m) : '';
+  if (LANG === 'en') {
+    return 'Install ' + (pts.length === 1 ? 'one' : pts.length) + ' ' + model + ' in the countertop, located ' + where.join(' and ') + ' from the left end of the run. Confirm the final rear setback and under-counter clearance with the selected outlet model before drilling.';
+  }
+  return 'Instalar ' + pts.length + ' ' + model + ' en la encimera, ubicados a ' + where.join(' y ') + ' del extremo izquierdo de la corrida. Confirmar la distancia final al respaldo y el espacio bajo la encimera con el modelo seleccionado antes de perforar.';
+}
+function fpScope06(items){
+  var gas = [], elec = [];
+  items.forEach(function(it){
+    if (it.key === 'grill' || it.key === 'cooktop') gas.push(it.title);
+    if (it.key === 'fridge' || it.key === 'outlets') elec.push(it.title);
+  });
+  var s = [];
+  if (LANG === 'en') {
+    if (gas.length) s.push('Connect the ' + gas.join(' and ') + ' to the available on-site gas supply. Include the necessary branch connections from the patio service point, shutoffs, fittings and appliance connections.');
+    if (elec.length) s.push('Connect the ' + elec.join(' and ') + ' to the available electrical service, including the wiring, enclosures and protection required for the installation.');
+    if (!gas.length && !elec.length) s.push('Make the utility connections required by the selected equipment to the available patio services, including shutoffs, fittings and protection.');
+    s.push('Coordinate qualified trades and required inspections.');
+  } else {
+    if (gas.length) s.push('Conectar ' + gas.join(' y ') + ' al suministro de gas disponible en el sitio. Incluir las derivaciones necesarias desde el punto de servicio del patio, llaves de paso, accesorios y conexiones de los equipos.');
+    if (elec.length) s.push('Conectar ' + elec.join(' y ') + ' al servicio eléctrico disponible, incluyendo el cableado, las cajas y la protección que requiera la instalación.');
+    if (!gas.length && !elec.length) s.push('Realizar las conexiones de servicios que requieran los equipos seleccionados a los servicios disponibles del patio, incluyendo llaves de paso, accesorios y protección.');
+    s.push('Coordinar los oficios calificados y las inspecciones requeridas.');
+  }
+  return s.join(' ');
+}
+function fpScope07(items){
+  var hasGas = items.some(function(it){ return it.key === 'grill' || it.key === 'cooktop'; });
+  var hasFridge = items.some(function(it){ return it.key === 'fridge'; });
+  var hasOut = items.some(function(it){ return it.key === 'outlets'; });
+  var s = [];
+  if (LANG === 'en') {
+    if (hasGas) s.push('Test the gas connections for leaks and verify ignition, burner operation and shutoff access.');
+    if (hasOut) s.push('Test the outlets and their protection' + (hasFridge ? ', verify refrigerator startup,' : '') + ' and check the cabinet alignment, stone seams, seals and hardware.');
+    else if (hasFridge) s.push('Verify refrigerator startup and check the cabinet alignment, stone seams, seals and hardware.');
+    else s.push('Check the cabinet alignment, stone seams, seals and hardware.');
+    s.push('Remove installation debris and review operation, care and warranty contact information with the owner.');
+  } else {
+    if (hasGas) s.push('Probar las conexiones de gas en busca de fugas y verificar el encendido, el funcionamiento de los quemadores y el acceso a las llaves de paso.');
+    if (hasOut) s.push('Probar los tomacorrientes y su protección' + (hasFridge ? ', verificar el arranque del refrigerador,' : '') + ' y revisar la alineación de los gabinetes, las uniones de la piedra, los sellos y los herrajes.');
+    else if (hasFridge) s.push('Verificar el arranque del refrigerador y revisar la alineación de los gabinetes, las uniones de la piedra, los sellos y los herrajes.');
+    else s.push('Revisar la alineación de los gabinetes, las uniones de la piedra, los sellos y los herrajes.');
+    s.push('Retirar los escombros de la instalación y repasar con el dueño el funcionamiento, el cuidado y el contacto de la garantía.');
+  }
+  return s.join(' ');
+}
+function fpViewsHTML(){
+  var vw = null;
+  try { vw = (typeof window.captureViews3D === 'function') ? window.captureViews3D() : null; } catch (e) {}
+  if (!vw) vw = window.__lastViews;
+  if (!vw || !vw.front) return '';
+  var defs = [
+    ['front', DL('Vista frontal', 'Front view'), 'FRONT'],
+    ['iso', DL('Vista isométrica', 'Isometric view'), 'ISOMETRIC'],
+    ['top', DL('Vista superior', 'Top view'), 'TOP']
+  ];
+  var h = '';
+  defs.forEach(function(d){
+    if (!vw[d[0]]) return;
+    h += '<section class="fp-viewpage"><div class="fp-viewband"><span>' + d[1] + '</span><span>' + docEstNo() + '</span></div>'
+      + '<img src="' + vw[d[0]] + '" alt="' + d[1] + '">'
+      + '<div class="fp-ftr"><span>' + esc(fpResidence()) + ' &nbsp;/&nbsp; ' + fpDateLong() + '</span><span>FINAL PROPOSAL &nbsp;/&nbsp; ' + d[2] + '</span></div></section>';
+  });
+  return h;
+}
+
+/* ---------- el documento del cliente = FINAL PROPOSAL ---------- */
 function docClientHTML(){
   var sel = docSel(), items = docItems();
-  var h = docHead(DL('Documento del cliente — Estimado de cocina exterior', 'Client document — Outdoor kitchen estimate'), false);
-  h += '<h2>' + DL('Resumen del proyecto', 'Project summary') + '</h2><p>' + docSummaryText(sel) + '</p>';
-  h += '<h2>' + DL('Descripción del proyecto', 'Project description') + '</h2><p>' + docDescText(sel) + '</p>';
-  h += docSelTable(sel);
-  h += docLayoutTable(items);
-  h += docScopeHTML(sel);
-  h += '<h2>' + DL('Materiales y especificaciones', 'Materials & specifications') + '</h2>' + docItemsHTML(items, false);
-  h += '<h2>' + DL('Resumen de precio', 'Price summary') + '</h2><div class="totals">'
-    + '<div>' + DL('Materiales', 'Materials') + ': ' + DL('Incluido; sin desglose separado', 'Included; no separate breakdown') + '</div>'
-    + '<div>' + DL('Mano de obra', 'Labor') + ': ' + DL('Incluido; sin desglose separado', 'Included; no separate breakdown') + '</div>'
-    + '<div class="grand"><span>' + DL('PRECIO TOTAL DEL PROYECTO ANTES DE IMPUESTOS APLICABLES', 'TOTAL PROJECT PRICE BEFORE APPLICABLE TAX') + '</span><span>' + fmtMoney(sel.total) + '</span></div></div>';
-  h += '<p class="disc">' + esc(docDisclosure()) + '</p>';
-  h += '<p class="payline"><b>' + DL('Anticipo al firmar (50%): ', 'Deposit at signing (50%): ') + fmtMoney(sel.total / 2) + '</b> · <b>' + DL('Saldo al terminar (50%): ', 'Balance on completion (50%): ') + fmtMoney(sel.total / 2) + '</b><br>' + DL('Métodos de pago aceptados: efectivo, Zelle y transferencia bancaria. Cualquier impuesto aplicable se identificará en la factura.', 'Accepted payment methods: cash, Zelle, and bank / wire transfer. Any applicable tax will be identified on the invoice.') + '</p>';
-  h += '<h2>' + DL('Gracias', 'Thank you') + '</h2><div class="thanks">' + esc(docThanks()) + '</div>';
-  h += '<h2>' + DL('Aceptación', 'Acceptance') + '</h2><div class="sig-grid">'
-    + '<div class="sig"><div class="line"></div>' + DL('Firma del cliente', 'Client signature') + '</div>'
-    + '<div class="sig"><div class="line"></div>' + DL('Firma del contratista', 'Contractor signature') + '</div>'
-    + '<div class="sig"><div class="line"></div>' + DL('Fecha', 'Date') + '</div>'
-    + '<div class="sig"><div class="line"></div>' + DL('Fecha', 'Date') + '</div></div>';
-  return h + docFoot();
+  var c = window.desClient();
+  var total = sel.total, half = Math.round(total * 50) / 100;
+  var h = '<!DOCTYPE html><html lang="' + LANG + '"><head><meta charset="utf-8"><title>'
+    + DL('Final Proposal — ', 'Final Proposal — ') + docEstNo() + '</title>' + fpCSS() + '</head><body>';
+
+  /* ----- página 1 · propuesta ----- */
+  h += '<section class="fp-page">' + fpHead('01')
+    + '<div class="fp-noprint"><button type="button" onclick="window.print()">🖨️ ' + DL('Imprimir', 'Print') + '</button></div>'
+    + '<div class="fp-h1">' + DL('Propuesta de cocina exterior', 'Outdoor kitchen proposal') + '</div>'
+    + '<p class="fp-p">' + fpDescription(sel) + '</p>'
+    + '<div class="fp-lab">' + DL('Proyecto', 'Project') + '</div>'
+    + '<p class="fp-p">' + esc(c.name) + (c.address ? ' · ' + esc(c.address) : '') + '<br>'
+    + DL('Preparado por', 'Prepared by') + ' Carlos E. Legra · (346) 213-1203 · legracdllc@gmail.com</p>'
+    + '<div class="fp-lab">' + DL('Diseño y acabados', 'Design and finish') + '</div>'
+    + '<p class="fp-p">' + fpDesignFinish(sel, items) + '</p>'
+    + '<div class="fp-price"><span>' + DL('PRECIO DEL PROYECTO ANTES DE IMPUESTOS APLICABLES', 'PROJECT PRICE BEFORE APPLICABLE TAX') + '</span><b>' + fmtMoney(total) + '</b></div>'
+    + '<p class="fp-p"><b>' + DL('Anticipo al firmar (50%)', 'Deposit at signing (50%)') + ' ' + fmtMoney(half) + '</b> &nbsp;/&nbsp; <b>' + DL('Saldo al terminar (50%)', 'Balance at completion (50%)') + ' ' + fmtMoney(total - half) + '</b>. '
+    + DL('Cualquier impuesto aplicable se identificará en la factura.', 'Any applicable tax will be identified on the invoice.') + '</p>'
+    + '<div class="fp-lab">' + DL('Programación', 'Scheduling') + '</div>'
+    + '<p class="fp-p">' + DL('Considere aproximadamente cinco días laborables para la fabricación e instalación una vez confirmadas las medidas, los equipos y el acceso al sitio. El contratista y el dueño acordarán la fecha de inicio por escrito.', 'Allow approximately five working days for fabrication and installation once measurements, equipment and site access are confirmed. Contractor and owner will agree on the start date in writing.') + '</p>'
+    + fpFoot('01') + '</section>';
+
+  /* ----- página 2 · scope of work 01–05 ----- */
+  h += '<section class="fp-page">' + fpHead('02')
+    + '<div class="fp-h2">' + DL('Alcance del trabajo', 'Scope of work') + '</div>'
+    + fpSec('01', DL('Verificación en campo y coordinación', 'Field verification and coordination'),
+        DL('Medir la corrida de ' + (sel.sizeFt * 12) + ' pulgadas, revisar la losa del patio y la pared, y verificar el servicio de gas y electricidad disponible. Confirmar los modelos de los equipos, su aptitud para exteriores, los espacios de instalación, la ventilación y el recorrido de los servicios antes de cortar. Proteger el ladrillo, las ventanas y las superficies terminadas cercanas.',
+           'Measure the ' + (sel.sizeFt * 12) + '-inch run, check the patio slab and wall, and verify available gas and electrical service. Confirm appliance models, outdoor suitability, installation clearances, ventilation and utility routing before cutting. Protect adjacent brick, windows and finished surfaces.'))
+    + fpSec('02', DL('Estructura metálica y cerramiento', 'Metal frame and enclosure'),
+        DL('Fabricar la estructura de aluminio con componentes de acero galvanizado. Ajustar los rieles perimetrales, los montantes, los travesaños y los soportes alrededor de los equipos seleccionados. Colocar, nivelar y asegurar el conjunto. Usar conectores y tornillería compatibles con exteriores, proteger los bordes cortados y aislar los metales distintos donde se requiera.',
+           'Fabricate the aluminum frame with galvanized steel components. Fit the perimeter rails, uprights, crossmembers and supports around the selected equipment. Set, level and secure the assembly. Use exterior-compatible connectors and fasteners, protect cut edges and isolate dissimilar metals where required.'))
+    + fpSec('03', DL('Acabado exterior y piedra', 'Exterior finish and stonework'),
+        DL('Colocar los paneles exteriores ' + sel.panel + ', esquinas y remates. Suministrar, cortar, unir e instalar la encimera de ' + sel.stone.toLowerCase() + (cfg.backsplash ? ' y el backsplash a juego de ' + cfg.backsplash + ' pulgadas' : '') + '. Entregar el borde de la encimera terminado de 1½ pulgada, las perforaciones acabadas y las transiciones selladas. Verificar que la piedra sea adecuada para la exposición real del patio. Obtener aprobación por escrito antes de cualquier sustitución.',
+           'Fit ' + sel.panel + ' exterior panels, corners and trim. Supply, cut, join and install the ' + sel.stone + ' countertop' + (cfg.backsplash ? ' and matching ' + cfg.backsplash + '-inch backsplash' : '') + '. Provide a finished 1½-inch countertop edge, finished penetrations and sealed transitions. Verify the stone product is suitable for the actual patio exposure. Obtain written approval before any substitution.'))
+    + fpSec('04', DL('Equipos y almacenamiento', 'Appliances and storage'), fpScope04(items))
+    + fpSec('05', DL('Energía en la encimera', 'Countertop power'), fpScope05())
+    + fpFoot('02') + '</section>';
+
+  /* ----- página 3 · connections & handover 06–07 + garantía ----- */
+  h += '<section class="fp-page">' + fpHead('03')
+    + '<div class="fp-h2">' + DL('Conexiones y entrega', 'Connections and handover') + '</div>'
+    + fpSec('06', DL('Servicios de gas y electricidad — incluidos', 'Gas and electrical services — included'), fpScope06(items))
+    + fpSec('07', DL('Pruebas y recorrido con el dueño', 'Testing and owner walkthrough'), fpScope07(items))
+    + '<div class="fp-lab" style="margin-top:20px">' + DL('Garantía integral del contratista por un año', 'One-year comprehensive contractor warranty') + '</div>'
+    + '<p class="fp-p">' + DL('Durante un año desde la instalación terminada y la entrega, Legra’s Construction &amp; Development LLC cubre cada equipo, tomacorriente, componente de almacenamiento, material, conexión de servicio y trabajo que suministre o instale. La cobertura incluye defectos y fallas durante el uso normal en exteriores. Legra gestionará el diagnóstico, la remoción, la reparación o el reemplazo, la reinstalación y las pruebas sin cargo por piezas, mano de obra o visitas de servicio.',
+      'For one year from completed installation and handover, Legra’s Construction &amp; Development LLC covers every appliance, outlet, storage component, material, utility connection and item of workmanship it supplies or installs. Coverage includes defects and failures during normal outdoor use. Legra will arrange diagnosis, removal, repair or replacement, reinstallation and testing at no charge for parts, labor or service visits.') + '</p>'
+    + '<div class="fp-lab">' + DL('Cómo obtener servicio', 'How to obtain service') + '</div>'
+    + '<p class="fp-p">' + DL('Comuníquese con Carlos E. Legra al (346) 213-1203 o a legracdllc@gmail.com con la dirección del proyecto y una descripción del problema. Legra gestionará el reclamo directamente, incluyendo la coordinación con el fabricante. Cualquier cobertura mayor del fabricante continúa bajo sus propios términos. La garantía del contratista aplica a la cocina terminada y a sus conexiones nuevas.',
+      'Contact Carlos E. Legra at (346) 213-1203 or legracdllc@gmail.com with the project address and a description of the issue. Legra will manage the claim directly, including manufacturer coordination. Any longer manufacturer coverage continues under its own terms. The contractor warranty applies to the completed kitchen and its new connections.') + '</p>'
+    + '<div class="fp-lab">' + DL('Condiciones del sitio y cambios', 'Site conditions and changes') + '</div>'
+    + '<p class="fp-p">' + DL('El precio incluye las conexiones finales normales a los servicios disponibles del patio. Si la verificación en campo revela la necesidad de mejorar un servicio aguas arriba, reparar un defecto existente u otro trabajo fuera de este alcance, Legra describirá el trabajo, el precio y el impacto en el programa en una orden de cambio escrita para su aprobación antes de proceder. Los costos de permisos requeridos, si los hubiera, se confirmarán con el dueño antes de presentarlos.',
+      'The price includes normal final connections to the available patio services. If field verification reveals a need for an upstream service upgrade, repair of an existing defect or other work outside this scope, Legra will describe the work, price and schedule impact in a written change order for approval before proceeding. Required permit fees, if any, will be confirmed with the owner before filing.') + '</p>'
+    + fpFoot('03') + '</section>';
+
+  /* ----- página 4 · acuerdo y aceptación ----- */
+  h += '<section class="fp-page">' + fpHead('04')
+    + '<div class="fp-h2">' + DL('Acuerdo y aceptación', 'Agreement and acceptance') + '</div>'
+    + '<div class="fp-lab">' + DL('Documentos del contrato', 'Contract documents') + '</div>'
+    + '<p class="fp-p">' + DL('Al firmarse por ambas partes, este estimado, el alcance, la garantía, el programa de pagos y las láminas de diseño adjuntas forman el contrato de construcción. Las medidas y el alcance escritos rigen sobre las vistas ilustrativas. Ambas partes deben aprobar los cambios por escrito.',
+      'Upon signature by both parties, this estimate, scope, warranty, payment schedule and attached design sheets form the construction agreement. The written dimensions and scope govern the illustrative renderings. Both parties must approve changes in writing.') + '</p>'
+    + '<div class="fp-lab">' + DL('Pago y terminación', 'Payment and completion') + '</div>'
+    + '<p class="fp-p">' + DL('El anticipo autoriza la programación y la compra de materiales. El saldo final vence al terminar el trabajo incluido, las pruebas de funcionamiento y el recorrido con el dueño. Si un pago se atrasa, Legra podrá pausar el trabajo restante, previo aviso por escrito, hasta recibir el pago.',
+      'The deposit authorizes scheduling and procurement. The final balance is due upon completion of the included work, operational testing and owner walkthrough. If a payment is overdue, Legra may pause remaining work after written notice until payment is received.') + '</p>'
+    + '<div class="fp-lab">' + DL('Aviso de construcción residencial de Texas', 'Texas residential construction notice') + '</div>'
+    + '<p class="fp-p">' + DL('Este contrato está sujeto al Capítulo 27 del Código de Propiedad de Texas, que puede afectar su derecho a recuperar daños derivados de un defecto de construcción. Si un defecto no se corrige como lo exige el contrato o la ley, envíe al contratista un aviso por escrito por correo certificado con acuse de recibo, al menos 60 días antes de presentar una demanda o iniciar un arbitraje. Haga referencia al Capítulo 27 en el aviso y describa el defecto. Si se le solicita, dé al contratista la oportunidad de inspeccionar y corregir el defecto conforme a la Sección 27.004.',
+      'This agreement is subject to Chapter 27 of the Texas Property Code, which may affect your right to recover damages arising from a construction defect. If a defect remains uncorrected as required under the contract or by law, send the contractor written notice by certified mail, return receipt requested, at least 60 days before filing suit or beginning arbitration. Refer to Chapter 27 in the notice and describe the defect. If requested, give the contractor an opportunity to inspect and cure the defect as provided by Section 27.004.') + '</p>'
+    + '<p class="fp-p" style="margin-top:18px"><b>' + DL('Precio del proyecto aceptado: ', 'Accepted project price: ') + fmtMoney(total) + '</b> '
+    + DL('antes de impuestos aplicables. El dueño y el contratista aceptan el alcance, las condiciones de pago y la garantía descritos arriba.', 'before applicable tax. The owner and contractor accept the scope, payment terms and warranty described above.') + '</p>'
+    + '<div class="fp-sig"><div>' + esc(c.name) + ' / ' + DL('Dueño', 'Owner') + '</div><div>' + DL('Fecha', 'Date') + '</div></div>'
+    + '<div class="fp-sig"><div>Carlos E. Legra / Legra’s Construction &amp; Development LLC</div><div>' + DL('Fecha', 'Date') + '</div></div>'
+    + fpFoot('04') + '</section>';
+
+  /* ----- las tres vistas, una por página completa (punto 6) ----- */
+  h += fpViewsHTML();
+  return h + '</body></html>';
 }
+
+/* ================= DRAWINGS (punto 9) — cuarto documento, SOLO admin ================= */
+function dwData(){
+  var L = cfg.sizeFt || 8, Lin = L * 12;
+  function cx(pos){ return (posXRef(pos, L) + L / 2) * 12; }
+  function mdl(k){ return MODELS[k] ? MODELS[k][cfg.models[k]] : null; }
+  var top = [], front = [];
+  ['grill', 'cooktop', 'sink'].forEach(function(k){
+    if (cfg.equip[k] && cfg.equip[k].on) {
+      var m = mdl(k);
+      top.push({ key: k, name: nm(m), short: eqName(k), wIn: (m && m.w ? m.w * 12 : 24), cx: cx(cfg.equip[k].pos), pos: cfg.equip[k].pos });
+    }
+  });
+  if (cfg.equip.fridge && cfg.equip.fridge.on) {
+    var mf = mdl('fridge');
+    front.push({ key: 'fridge', name: nm(mf), short: DL('Refrigerador', 'Refrigerator'), wIn: (mf && mf.w ? mf.w * 12 : 19.75), cx: cx(cfg.equip.fridge.pos), pos: cfg.equip.fridge.pos, hIn: 32 });
+  }
+  (cfg.storages || []).forEach(function(sv){
+    var st = storageById(sv.id);
+    if (!st) return;
+    front.push({ key: 'storage', name: stgName(st), short: DL('Almacenamiento', 'Storage'), wIn: st.w * 12, cx: cx(sv.pos), pos: sv.pos, hIn: st.hIn || 21 });
+  });
+  front.sort(function(a, b){ return a.cx - b.cx; });
+  var outs = (cfg.equip.outlets && cfg.equip.outlets.on)
+    ? outletPositions(L).map(function(p){ return (p + L / 2) * 12; }) : [];
+  return { L: L, Lin: Lin, top: top, front: front, outs: outs,
+    island: !!cfg.island, islandFt: cfg.islandFt || 0,
+    backsplash: cfg.backsplash || 0,
+    panel: PANELS[cfg.panel].name, stone: stoneLabel(stoneById(cfg.stone)) };
+}
+function dwTxt(x, y, str, size, anchor, color, weight){
+  return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + (size || 15) + '" text-anchor="' + (anchor || 'middle')
+    + '" fill="' + (color || '#26343a') + '"' + (weight ? ' font-weight="' + weight + '"' : '')
+    + ' style="paint-order:stroke;stroke:#ffffff;stroke-width:3px">' + esc(str) + '</text>';
+}
+function dwDimH(x1, x2, y, label, labelDy){
+  var s = '<line x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" stroke="#6b5d43" stroke-width="1.4"/>'
+    + '<line x1="' + x1 + '" y1="' + (y - 6) + '" x2="' + x1 + '" y2="' + (y + 6) + '" stroke="#6b5d43" stroke-width="1.4"/>'
+    + '<line x1="' + x2 + '" y1="' + (y - 6) + '" x2="' + x2 + '" y2="' + (y + 6) + '" stroke="#6b5d43" stroke-width="1.4"/>';
+  if (label) s += dwTxt((x1 + x2) / 2, y + (labelDy || -8), label, 16, 'middle', '#4a3f2c', '700');
+  return s;
+}
+function dwDimV(y1, y2, x, label, labelX){
+  var s = '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" stroke="#6b5d43" stroke-width="1.4"/>'
+    + '<line x1="' + (x - 6) + '" y1="' + y1 + '" x2="' + (x + 6) + '" y2="' + y1 + '" stroke="#6b5d43" stroke-width="1.4"/>'
+    + '<line x1="' + (x - 6) + '" y1="' + y2 + '" x2="' + (x + 6) + '" y2="' + y2 + '" stroke="#6b5d43" stroke-width="1.4"/>';
+  if (label) s += dwTxt(labelX || (x + 12), (y1 + y2) / 2 + 5, label, 16, 'start', '#4a3f2c', '700');
+  return s;
+}
+/* ----- A-101 · planta del countertop ----- */
+function dwPlanSVG(d){
+  var W = 1500, mL = 100, mR = 60, sx = (W - mL - mR) / d.Lin;
+  var depPx = 29.04 * sx;
+  var yWall = 96, wallH = 30, yTop = yWall + wallH + 8;
+  var ySeg = yTop + depPx + 44;
+  var H = ySeg + 52 + (d.island ? (46 * 0.55 * sx + depPx * 0.9 + 60) : 0);
+  function X(inFromLeft){ return mL + inFromLeft * sx; }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + Math.round(H) + '" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif">';
+  s += dwDimH(X(0), X(d.Lin), 58, fpFtIn(d.Lin));
+  s += '<line x1="' + X(0) + '" y1="66" x2="' + X(0) + '" y2="' + yTop + '" stroke="#6b5d43" stroke-width="1"/>';
+  s += '<line x1="' + X(d.Lin) + '" y1="66" x2="' + X(d.Lin) + '" y2="' + yTop + '" stroke="#6b5d43" stroke-width="1"/>';
+  s += '<rect x="' + X(0) + '" y="' + yWall + '" width="' + (d.Lin * sx) + '" height="' + wallH + '" fill="#e8e2d4" stroke="#8a7a5c" stroke-width="1.4"/>';
+  s += dwTxt(X(d.Lin / 2), yWall + 20, DL('PARED EXISTENTE', 'EXISTING WALL'), 14, 'middle', '#6b5d43', '700');
+  s += '<rect x="' + X(0) + '" y="' + yTop + '" width="' + (d.Lin * sx) + '" height="' + depPx + '" fill="#f4efe4" stroke="#26343a" stroke-width="2.2"/>';
+  d.top.forEach(function(it){
+    var w = it.wIn * sx, x = X(it.cx) - w / 2, y = yTop + 3 * sx, hh = depPx - 6.5 * sx;
+    s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" fill="#ffffff" stroke="#26343a" stroke-width="1.8"/>';
+    if (it.key === 'sink') {
+      s += '<rect x="' + (x + 7) + '" y="' + (y + 7) + '" width="' + (w - 14) + '" height="' + (hh - 14) + '" fill="none" stroke="#26343a" stroke-width="1.3"/>';
+      s += '<circle cx="' + X(it.cx) + '" cy="' + (yTop + 1.6 * sx) + '" r="4.5" fill="#26343a"/>';
+    } else if (it.key === 'cooktop') {
+      var rr = Math.min(w, hh) * 0.17;
+      [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.24], [0.24, 0.24]].forEach(function(o){
+        s += '<circle cx="' + (X(it.cx) + o[0] * w) + '" cy="' + (y + hh / 2 + o[1] * hh) + '" r="' + rr + '" fill="none" stroke="#26343a" stroke-width="1.6"/>';
+      });
+    } else if (it.key === 'grill') {
+      s += '<rect x="' + (x + 8) + '" y="' + (y + 8) + '" width="' + (w - 16) + '" height="' + (hh - 16) + '" fill="none" stroke="#26343a" stroke-width="1.3"/>';
+    }
+    s += dwTxt(X(it.cx), y + hh / 2 + 5, it.short.toUpperCase(), 15, 'middle', '#26343a', '700');
+  });
+  d.outs.forEach(function(ox){
+    s += '<circle cx="' + X(ox) + '" cy="' + (yTop + 2.2 * sx) + '" r="6" fill="#fff" stroke="#a9834f" stroke-width="2.4"/>';
+  });
+  d.top.forEach(function(it){
+    s += dwDimH(X(it.cx - it.wIn / 2), X(it.cx + it.wIn / 2), ySeg, fpFtIn(it.wIn));
+  });
+  if (d.island) {
+    var gapPx = 41.92 * sx * 0.55, iw = d.islandFt * 12 * sx, idep = 32.08 * sx * 0.9;
+    var iy = ySeg + 56 + gapPx, ix = X(d.Lin / 2) - iw / 2;
+    s += '<rect x="' + ix + '" y="' + iy + '" width="' + iw + '" height="' + idep + '" fill="#f4efe4" stroke="#26343a" stroke-width="2"/>';
+    s += dwTxt(ix + iw / 2, iy + idep / 2 + 6, DL('ISLA', 'ISLAND') + ' · ' + fpFtIn(d.islandFt * 12), 16, 'middle', '#26343a', '700');
+    s += dwTxt(X(d.Lin / 2), ySeg + 40, DL('distancia entre encimeras 41.92″ (dibujada reducida)', 'countertop-to-countertop 41.92″ (drawn reduced)'), 13.5, 'middle', '#6b5d43');
+  }
+  return s + '</svg>';
+}
+/* ----- A-101 · elevación frontal ----- */
+function dwElevSVG(d){
+  var W = 1500, mL = 100, sx = 1180 / d.Lin, sy = 8.6;
+  var floorY = 428, topY = floorY - 35.5 * sy, bodyTopY = floorY - 34 * sy;
+  function X(v){ return mL + v * sx; }
+  var s = '<svg viewBox="0 0 ' + W + ' 560" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif">';
+  if (d.backsplash) s += '<rect x="' + X(0) + '" y="' + (topY - d.backsplash * sy) + '" width="' + (d.Lin * sx) + '" height="' + (d.backsplash * sy) + '" fill="#d9d2c0" stroke="#8a7a5c" stroke-width="1.2"/>';
+  s += '<rect x="' + X(0) + '" y="' + bodyTopY + '" width="' + (d.Lin * sx) + '" height="' + (floorY - bodyTopY) + '" fill="#c9b18c" stroke="#26343a" stroke-width="2.2"/>';
+  for (var gx = 3.92; gx < d.Lin; gx += 3.92) {
+    s += '<line x1="' + X(gx) + '" y1="' + bodyTopY + '" x2="' + X(gx) + '" y2="' + floorY + '" stroke="#a98f66" stroke-width="1"/>';
+  }
+  d.front.forEach(function(it){
+    var w = it.wIn * sx, x = X(it.cx) - w / 2;
+    var yT = it.key === 'fridge' ? (bodyTopY + 4) : (floorY - (4 + it.hIn) * sy);
+    var yB = it.key === 'fridge' ? (floorY - 2 * sy) : (floorY - 4 * sy);
+    s += '<rect x="' + x + '" y="' + yT + '" width="' + w + '" height="' + (yB - yT) + '" fill="#e9e4d8" stroke="#26343a" stroke-width="1.8"/>';
+    if (it.key === 'fridge') {
+      s += '<line x1="' + x + '" y1="' + (yT + (yB - yT) * 0.36) + '" x2="' + (x + w) + '" y2="' + (yT + (yB - yT) * 0.36) + '" stroke="#26343a" stroke-width="1.4"/>';
+      s += '<line x1="' + (x + w - 9) + '" y1="' + (yT + 10) + '" x2="' + (x + w - 9) + '" y2="' + (yT + (yB - yT) * 0.30) + '" stroke="#26343a" stroke-width="2.4"/>';
+    } else {
+      s += '<line x1="' + (x + w / 2) + '" y1="' + yT + '" x2="' + (x + w / 2) + '" y2="' + yB + '" stroke="#26343a" stroke-width="1.2"/>';
+      s += '<line x1="' + (x + 10) + '" y1="' + (yT + 9) + '" x2="' + (x + w - 10) + '" y2="' + (yT + 9) + '" stroke="#26343a" stroke-width="2.2"/>';
+    }
+  });
+  s += '<rect x="' + (X(0) - 2.04 * sx) + '" y="' + topY + '" width="' + ((d.Lin + 4.08) * sx) + '" height="' + (1.5 * sy) + '" fill="#efe9db" stroke="#26343a" stroke-width="2"/>';
+  d.top.forEach(function(it){
+    var w = it.wIn * sx, x = X(it.cx) - w / 2;
+    if (it.key === 'grill') {
+      s += '<path d="M ' + x + ' ' + topY + ' L ' + (x + w * 0.12) + ' ' + (topY - 62) + ' L ' + (x + w * 0.88) + ' ' + (topY - 62) + ' L ' + (x + w) + ' ' + topY + ' Z" fill="#d8d8d8" stroke="#26343a" stroke-width="1.8"/>';
+    } else if (it.key === 'cooktop') {
+      s += '<rect x="' + x + '" y="' + (topY - 7) + '" width="' + w + '" height="7" fill="#3c3c3c" stroke="#26343a" stroke-width="1.2"/>';
+    } else if (it.key === 'sink') {
+      s += '<path d="M ' + X(it.cx) + ' ' + topY + ' L ' + X(it.cx) + ' ' + (topY - 58) + ' Q ' + X(it.cx) + ' ' + (topY - 74) + ' ' + (X(it.cx) + 30) + ' ' + (topY - 72) + '" fill="none" stroke="#26343a" stroke-width="3"/>';
+    }
+  });
+  s += '<line x1="' + (mL - 26) + '" y1="' + floorY + '" x2="' + (X(d.Lin) + 26) + '" y2="' + floorY + '" stroke="#26343a" stroke-width="2.4"/>';
+  var labels = d.front.concat(d.top).slice().sort(function(a, b){ return a.cx - b.cx; });
+  var rowsRight = [-9999, -9999, -9999];
+  labels.forEach(function(it){
+    var halfW = it.short.length * 4.6, cxPx = X(it.cx), r = 0;
+    while (r < 2 && cxPx - halfW < rowsRight[r] + 10) r++;
+    rowsRight[r] = cxPx + halfW;
+    s += dwTxt(cxPx, 458 + r * 23, it.short.toUpperCase(), 14.5, 'middle', '#26343a', '700');
+  });
+  s += dwDimH(X(0), X(d.Lin), 544, fpFtIn(d.Lin));
+  s += dwDimV(topY, floorY, X(d.Lin) + 56, '35.5″', X(d.Lin) + 68);
+  s += dwDimV(bodyTopY, floorY, X(d.Lin) + 118, '34″', X(d.Lin) + 130);
+  return s + '</svg>';
+}
+/* ----- A-301 · sección transversal ----- */
+function dwSectionSVG(d){
+  var sx = 10.5, sy = 8.6, floorY = 452, xWall = 46, wallW = 16;
+  var xBody = xWall + wallW + 2 * sx, bodyW = 25 * sx, xCt0 = xWall + wallW, ctW = 29.04 * sx;
+  var topY = floorY - 35.5 * sy, bodyTopY = floorY - 34 * sy;
+  var s = '<svg viewBox="0 0 720 560" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif">';
+  s += '<rect x="' + xWall + '" y="' + (topY - 66) + '" width="' + wallW + '" height="' + (floorY - topY + 66) + '" fill="#e8e2d4" stroke="#8a7a5c" stroke-width="1.4"/>';
+  if (d.backsplash) s += '<rect x="' + xCt0 + '" y="' + (topY - d.backsplash * sy) + '" width="' + (2.6 * sx) + '" height="' + (d.backsplash * sy) + '" fill="#d9d2c0" stroke="#8a7a5c" stroke-width="1.2"/>';
+  s += '<rect x="' + xBody + '" y="' + bodyTopY + '" width="' + bodyW + '" height="' + (floorY - 1.2 * sy - bodyTopY) + '" fill="#c9b18c" stroke="#26343a" stroke-width="2"/>';
+  s += '<rect x="' + (xBody + bodyW * 0.52) + '" y="' + (floorY - 25 * sy) + '" width="' + (bodyW * 0.42) + '" height="' + (21 * sy) + '" fill="none" stroke="#26343a" stroke-width="1.3" stroke-dasharray="6 4"/>';
+  s += '<rect x="' + xCt0 + '" y="' + topY + '" width="' + ctW + '" height="' + (1.5 * sy) + '" fill="#efe9db" stroke="#26343a" stroke-width="2"/>';
+  if (cfg.type === 'movil') {
+    s += '<circle cx="' + (xBody + 26) + '" cy="' + (floorY - 8) + '" r="9" fill="none" stroke="#26343a" stroke-width="2"/>';
+    s += '<circle cx="' + (xBody + bodyW - 26) + '" cy="' + (floorY - 8) + '" r="9" fill="none" stroke="#26343a" stroke-width="2"/>';
+  }
+  s += '<line x1="' + (xWall - 8) + '" y1="' + floorY + '" x2="' + (xCt0 + ctW + 30) + '" y2="' + floorY + '" stroke="#26343a" stroke-width="2.4"/>';
+  s += dwDimH(xCt0, xCt0 + ctW, topY - (d.backsplash ? d.backsplash * sy : 0) - 34, DL('encimera 29.04″', 'countertop 29.04″'));
+  s += dwDimH(xBody, xBody + bodyW, topY - (d.backsplash ? d.backsplash * sy : 0) - 68, DL('cuerpo 25″', 'body 25″'));
+  s += dwDimV(topY, floorY, xCt0 + ctW + 66, '35.5″', xCt0 + ctW + 78);
+  s += dwDimH(xBody + bodyW, xCt0 + ctW, floorY + 34, DL('vuelo frontal 2.04″', 'front overhang 2.04″'));
+  s += dwTxt(xCt0 + ctW + 150, floorY - 14 * sy, DL('ZONA DE', 'STORAGE'), 13.5, 'start', '#26343a', '700');
+  s += dwTxt(xCt0 + ctW + 150, floorY - 14 * sy + 19, DL('ALMACENAMIENTO', 'ZONE'), 13.5, 'start', '#26343a', '700');
+  s += '<line x1="' + (xBody + bodyW * 0.94) + '" y1="' + (floorY - 14.5 * sy) + '" x2="' + (xCt0 + ctW + 142) + '" y2="' + (floorY - 14 * sy + 4) + '" stroke="#6b5d43" stroke-width="1.1"/>';
+  return s + '</svg>';
+}
+/* ----- frame de aluminio (A-301 chico y R-101 grande) ----- */
+function dwFrameSVG(d, big){
+  var W = big ? 1500 : 720;
+  var mL = big ? 100 : 56, mR = big ? 150 : 92;
+  var sx = (W - mL - mR) / d.Lin, sy = big ? 8.6 : 7.4;
+  var floorY = big ? 428 : 392, topY = floorY - 34 * sy, midY = floorY - 25 * sy;
+  function X(v){ return mL + v * sx; }
+  var edges = [0, d.Lin];
+  d.front.forEach(function(it){ edges.push(Math.max(0, it.cx - it.wIn / 2), Math.min(d.Lin, it.cx + it.wIn / 2)); });
+  edges = edges.map(function(e){ return Math.round(e * 10) / 10; }).filter(function(e, i, a){ return a.indexOf(e) === i; }).sort(function(a, b){ return a - b; });
+  function bayLabel(a, b){
+    var c = (a + b) / 2, hit = null;
+    d.front.forEach(function(it){ if (Math.abs(it.cx - c) < (b - a) / 2 + 1) hit = it; });
+    if (hit) return hit.short.toUpperCase();
+    var t = null;
+    d.top.forEach(function(it){ if (Math.abs(it.cx - c) < (b - a) / 2 + 1) t = it; });
+    return t ? (t.short.toUpperCase() + (LANG === 'en' ? ' BAY' : '')) : (LANG === 'en' ? 'OPEN BAY' : 'BAHÍA ABIERTA');
+  }
+  function frame(dx, dy, color, wUp){
+    var s = '';
+    edges.forEach(function(e){ s += '<rect x="' + (X(e) + dx - wUp / 2) + '" y="' + (topY + dy) + '" width="' + wUp + '" height="' + (floorY - topY) + '" fill="' + color + '"/>'; });
+    [[topY, 1.5], [midY, 1.2], [floorY - 2 * sy, 1.5]].forEach(function(r){
+      s += '<rect x="' + (X(0) + dx) + '" y="' + (r[0] + dy) + '" width="' + (d.Lin * sx) + '" height="' + (r[1] * sy) + '" fill="' + color + '"/>';
+    });
+    return s;
+  }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + (big ? 560 : 500) + '" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif">';
+  if (big) s += frame(-16, -18, '#a7aea8', Math.max(5, 1.6 * sx));
+  s += frame(0, 0, '#20211f', Math.max(6, 2 * sx));
+  if (big) {
+    for (var i = 0; i < edges.length - 1; i++) {
+      s += dwDimH(X(edges[i]), X(edges[i + 1]), topY - 58, fpFtIn(edges[i + 1] - edges[i]));
+    }
+    s += dwTxt(X(d.Lin) + 30, topY - 66, DL('MARCO TRASERO (GRIS)', 'REAR FRAME (GRAY)'), 13, 'start', '#6b5d43', '700');
+  }
+  for (var j = 0; j < edges.length - 1; j++) {
+    var ly = floorY + 34 + (j % 2) * 22;
+    s += dwTxt(X((edges[j] + edges[j + 1]) / 2), ly, bayLabel(edges[j], edges[j + 1]), big ? 14.5 : 12.5, 'middle', '#26343a', '700');
+  }
+  s += dwDimH(X(0), X(d.Lin), floorY + (big ? 88 : 76), fpFtIn(d.Lin));
+  s += dwDimV(topY, floorY, X(d.Lin) + (big ? 52 : 40), '34″', X(d.Lin) + (big ? 64 : 50));
+  return s + '</svg>';
+}
+function dwSheetHead(code, title){
+  var c = window.desClient();
+  var typeUp = (cfg.type === 'permanente' ? 'PERMANENT' : (cfg.type === 'movil' ? 'MOBILE' : 'MODULAR'));
+  return '<div class="dw-hdr"><div class="dw-hl"><img class="dw-logo" src="' + DOC_LOGO_HDR + '" alt="Legra’s Outdoor Systems">'
+    + '<div><div class="dw-t1">' + (LANG === 'en' ? (typeUp + ' OUTDOOR KITCHEN') : ('COCINA EXTERIOR ' + typeUp)) + '</div>'
+    + '<div class="dw-t2">' + DL('Planos de presentación', 'Presentation Drawings') + ' · Legra’s Outdoor Systems</div>'
+    + '<div class="dw-t3">A Division of Legra’s Construction &amp; Development LLC</div></div></div>'
+    + '<div class="dw-hr"><div><span>' + DL('CLIENTE', 'CLIENT') + '</span>' + esc(c.name || '') + '</div>'
+    + '<div><span>' + DL('PROYECTO', 'PROJECT') + '</span>' + esc(c.address || '') + '</div>'
+    + '<div><span>' + DL('REFERENCIA', 'REFERENCE') + '</span>' + docEstNo() + '</div></div></div>'
+    + '<div class="dw-stitle"><span>' + esc(title) + '</span><span>' + code + '</span></div>';
+}
+function dwTitleBlock(code, scaleTxt){
+  var c = window.desClient();
+  var cells = [
+    [DL('CLIENTE', 'CLIENT'), c.name || ''],
+    [DL('DIRECCIÓN DEL PROYECTO', 'PROJECT ADDRESS'), c.address || ''],
+    [DL('REFERENCIA', 'REFERENCE'), docEstNo()],
+    [DL('ESCALA', 'SCALE'), scaleTxt],
+    [DL('LÁMINA', 'SHEET'), code],
+    [DL('ESTADO', 'STATUS'), DL('Revisión de diseño del cliente', 'Client design review')]
+  ];
+  var h = '<div class="dw-tb">';
+  cells.forEach(function(cl){ h += '<div class="dw-cell"><span>' + cl[0] + '</span><b>' + esc(cl[1]) + '</b></div>'; });
+  return h + '</div>';
+}
+function dwCSS(){
+  return '<style>'
+  + '@page{size:17in 11in;margin:0}'
+  + '*{box-sizing:border-box}'
+  + 'body{margin:0;background:#fff;color:#26343a;font-family:Arial,Helvetica,sans-serif}'
+  + '.dw-sheet{width:17in;height:11in;page-break-after:always;padding:.26in}'
+  + '.dw-frame{border:3px solid #17573a;height:100%;padding:.2in .3in;display:flex;flex-direction:column}'
+  + '.dw-hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.5px solid #17573a;padding-bottom:8px}'
+  + '.dw-hl{display:flex;gap:16px;align-items:center}'
+  + '.dw-logo{height:46px;width:auto}'
+  + '.dw-t1{font-size:19px;font-weight:700;letter-spacing:1.6px;color:#10312a}'
+  + '.dw-t2{font-size:11.5px;color:#3f5a4c;margin-top:2px}'
+  + '.dw-t3{font-size:9.5px;letter-spacing:1.2px;color:#8a7a5c;text-transform:uppercase;margin-top:2px}'
+  + '.dw-hr{font-size:11px;text-align:right;line-height:1.75}'
+  + '.dw-hr span{display:inline-block;min-width:86px;color:#8a7a5c;font-size:9px;letter-spacing:1.4px;margin-right:8px}'
+  + '.dw-stitle{display:flex;justify-content:space-between;font-size:14.5px;font-weight:700;letter-spacing:1.6px;color:#10312a;border-bottom:1px solid #cfe0d4;padding:7px 0 5px;text-transform:uppercase}'
+  + '.dw-main{flex:1;display:flex;flex-direction:column;min-height:0}'
+  + '.dw-main svg{width:100%;flex:1;min-height:0}'
+  + '.dw-cols{flex:1;display:flex;gap:22px;min-height:0}'
+  + '.dw-col{flex:1;display:flex;flex-direction:column;min-height:0}'
+  + '.dw-col svg{width:100%;flex:1;min-height:0}'
+  + '.dw-sub{font-size:12px;font-weight:700;letter-spacing:1.4px;color:#10312a;text-transform:uppercase;margin:8px 0 2px}'
+  + '.dw-notes{width:300px;font-size:11px;line-height:1.55;color:#3d4a4a;padding-top:6px}'
+  + '.dw-notes b{color:#10312a;letter-spacing:1.2px;font-size:10px}'
+  + '.dw-notes p{margin:0 0 8px;text-align:justify}'
+  + '.dw-tb{display:flex;border-top:2.5px solid #17573a;margin-top:8px}'
+  + '.dw-cell{flex:1;border-right:1px solid #cfe0d4;padding:6px 9px 2px}'
+  + '.dw-cell:last-child{border-right:0}'
+  + '.dw-cell span{display:block;font-size:8.5px;letter-spacing:1.5px;color:#8a7a5c}'
+  + '.dw-cell b{font-size:11.5px;color:#26343a}'
+  + '.dw-img{width:100%;flex:1;object-fit:contain;min-height:0}'
+  + '</style>';
+}
+function docDrawingsHTML(){
+  var d = dwData();
+  var sel = docSel();
+  var vw = null;
+  try { vw = (typeof window.captureViews3D === 'function') ? window.captureViews3D() : null; } catch (e) {}
+  if (!vw) vw = window.__lastViews;
+  var notes = '';
+  if (LANG === 'en') {
+    notes = '<b>NOTES</b>'
+      + '<p>Straight ' + d.Lin + '-inch run shown against the existing wall. Overall dimensions govern; verify all measurements in the field before cutting.</p>'
+      + '<p>Finish: ' + esc(d.panel) + ' panels with a ' + esc(d.stone) + ' countertop' + (d.backsplash ? ' and a ' + d.backsplash + '-inch matching backsplash' : '') + '.</p>'
+      + (d.outs.length ? '<p>Countertop outlets (gold points on plan): ' + d.outs.map(function(o){ return fpFtIn(o); }).join(' and ') + ' from the left end of the run.</p>' : '<p>No countertop outlets in this design.</p>')
+      + (d.island ? '<p>Island: ' + d.islandFt + '-foot island in front of the run; countertop-to-countertop clearance 41.92 inches (drawn reduced on plan).</p>' : '<p>No island in this design.</p>')
+      + '<p>Written dimensions and scope govern the illustrative renderings.</p>';
+  } else {
+    notes = '<b>NOTAS</b>'
+      + '<p>Corrida recta de ' + d.Lin + ' pulgadas mostrada contra la pared existente. Rigen las medidas generales; verificar todas las medidas en campo antes de cortar.</p>'
+      + '<p>Acabado: paneles ' + esc(d.panel) + ' con encimera de ' + esc(d.stone) + (d.backsplash ? ' y backsplash a juego de ' + d.backsplash + ' pulgadas' : '') + '.</p>'
+      + (d.outs.length ? '<p>Tomacorrientes de la encimera (puntos dorados en planta): a ' + d.outs.map(function(o){ return fpFtIn(o); }).join(' y ') + ' del extremo izquierdo de la corrida.</p>' : '<p>Este diseño no lleva tomacorrientes en la encimera.</p>')
+      + (d.island ? '<p>Isla de ' + d.islandFt + ' pies frente a la corrida; distancia entre encimeras de 41.92 pulgadas (dibujada reducida en planta).</p>' : '<p>Este diseño no lleva isla.</p>')
+      + '<p>Las medidas y el alcance escritos rigen sobre las vistas ilustrativas.</p>';
+  }
+  var h = '<!DOCTYPE html><html lang="' + LANG + '"><head><meta charset="utf-8"><title>'
+    + DL('Drawings — ', 'Drawings — ') + docEstNo() + '</title>' + dwCSS() + '</head><body>';
+  /* A-101 */
+  h += '<section class="dw-sheet"><div class="dw-frame">' + dwSheetHead('A-101', DL('Planta y elevación de la cocina', 'Kitchen plan and elevation'))
+    + '<div class="dw-cols"><div class="dw-col">'
+    + '<div class="dw-sub">01 &nbsp;' + DL('Planta de la encimera', 'Countertop plan') + '</div>' + dwPlanSVG(d)
+    + '<div class="dw-sub">02 &nbsp;' + DL('Elevación frontal', 'Front elevation') + '</div>' + dwElevSVG(d)
+    + '</div><div class="dw-notes">' + notes + '</div></div>'
+    + dwTitleBlock('A-101', DL('Indicada', 'As noted')) + '</div></section>';
+  /* A-301 */
+  h += '<section class="dw-sheet"><div class="dw-frame">' + dwSheetHead('A-301', DL('Sección de gabinete y estructura', 'Cabinet section and frame layout'))
+    + '<div class="dw-cols"><div class="dw-col">'
+    + '<div class="dw-sub">01 &nbsp;' + DL('Sección del gabinete', 'Cabinet section') + '</div>' + dwSectionSVG(d)
+    + '</div><div class="dw-col">'
+    + '<div class="dw-sub">02 &nbsp;' + DL('Elevación de la estructura de aluminio', 'Aluminum frame elevation') + '</div>' + dwFrameSVG(d, false)
+    + '</div></div>'
+    + dwTitleBlock('A-301', DL('Sin escala', 'Not to scale')) + '</div></section>';
+  /* R-101 */
+  h += '<section class="dw-sheet"><div class="dw-frame">' + dwSheetHead('R-101', DL('Estructura de aluminio expuesta — en sitio', 'Exposed aluminum frame — in place'))
+    + '<div class="dw-main">' + dwFrameSVG(d, true) + '</div>'
+    + dwTitleBlock('R-101', DL('Sin escala', 'Not to scale')) + '</div></section>';
+  /* R-102 */
+  h += '<section class="dw-sheet"><div class="dw-frame">' + dwSheetHead('R-102', DL('Cocina exterior terminada — en sitio', 'Finished outdoor kitchen — in place'))
+    + '<div class="dw-main">' + (vw && vw.iso ? '<img class="dw-img" src="' + vw.iso + '" alt="Finished outdoor kitchen">' : '<p>' + DL('Vista 3D no disponible.', '3D view not available.') + '</p>') + '</div>'
+    + dwTitleBlock('R-102', DL('Sin escala', 'Not to scale')) + '</div></section>';
+  return h + '</body></html>';
+}
+window.docDrawingsHTML = docDrawingsHTML;
 /* ---------- (2) orden de trabajo ---------- */
 function docWorkOrderHTML(){
   var sel = docSel(), items = docItems(), C = docCosts(), q = C.q;
@@ -3639,14 +4250,27 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
     if (!cv || typeof drawFrame !== 'function' || typeof cam === 'undefined') return null;
     var y0 = cam.yaw, p0 = cam.pitch, out = {};
     var shots = [['front', 0, 0.16], ['iso', -0.62, 0.52], ['top', -0.62, 1.42]];
+    var hadOffset = false;
     try {
+      /* Corrección de capturas (2026-12-03): reconstruir la cocina desde
+         cfg ANTES de fotografiar. El grupo en escena puede venir vacío o
+         desactualizado (la página abre sin tamaño → grupo vacío, y un cfg
+         escrito sin pasar por commit/render no reconstruye la escena):
+         las vistas salían con el patio vacío aunque el diseño estuviera
+         configurado. render() es la reconstrucción canónica de la
+         herramienta; no altera cfg, totales ni precios. */
+      if (typeof render === 'function') render();
+      /* Sin el desplazamiento de encuadre de la vista en vivo (ese margen
+         derecho es para la caja de selección en pantalla): en el documento
+         la cocina va centrada. Se restaura al final con onResize3D(). */
+      if (typeof camera !== 'undefined' && camera && camera.view && camera.view.enabled) { camera.clearViewOffset(); camera.updateProjectionMatrix(); hadOffset = true; }
       for (var i = 0; i < shots.length; i++) {
         cam.yaw = shots[i][1]; cam.pitch = shots[i][2]; drawFrame();
         out[shots[i][0]] = cv.toDataURL('image/jpeg', 0.82);
       }
     } catch (e) { out = null; }
     cam.yaw = y0; cam.pitch = p0;
-    try { drawFrame(); } catch (e) {}
+    try { if (hadOffset && typeof onResize3D === 'function') onResize3D(); else drawFrame(); } catch (e) {}
     if (out) window.__lastViews = out;
     return out;
   };
@@ -3655,6 +4279,7 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   ['steps','workspace','selBar','docBar'].forEach(function(id){ var e = $(id); if (e) gated.push(e); });
   var bb = document.querySelector('.bottombar'); if (bb) gated.push(bb);
   var wasValid = false;
+  var gateConfirmed = false;   /* v3.31 · «Aceptar» + doble chequeo: la puerta solo se abre tras confirmar */
   function setGate(locked){
     gated.forEach(function(e){
       e.classList.toggle('gate-off', locked);
@@ -3670,22 +4295,55 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
       if (!ok) okAll = false;
     });
     var c = window.desClient(), msg = $('cbMsg');
-    if (okAll) {
-      setGate(false);
-      $('cbSummary').textContent = c.name + ' · ' + c.phone + ' · ' + window.desProjectTitle();
-      msg.textContent = DL('✔ Datos completos — la diseñadora está desbloqueada.', '✔ Complete — the designer is unlocked.');
+    var unlocked = okAll && gateConfirmed;
+    var aRow = $('cbAcceptRow'), aBtn = $('cbAccept');
+    if (aBtn) aBtn.textContent = DL('\u2714 Aceptar', '\u2714 Accept');
+    if (okAll && !gateConfirmed) {
+      /* v3.31 · datos completos: la puerta sigue cerrada hasta «Aceptar» + confirmar el doble chequeo */
+      setGate(true);
+      $('cbSummary').textContent = c.name + ' \u00B7 ' + c.phone + ' \u00B7 ' + window.desProjectTitle();
+      msg.textContent = DL('\u2714 Datos completos \u2014 pulsa \u00ABAceptar\u00BB y confirma que todo est\u00E1 correcto para desbloquear la dise\u00F1adora.', '\u2714 Information complete \u2014 tap "Accept" and confirm everything is correct to unlock the designer.');
       msg.className = 'ok';
-      if (!wasValid) { $('cbBody').style.display = 'none'; $('cbChev').textContent = '▸'; $('cbToggle').setAttribute('aria-expanded', 'false'); onResize3D(); }   /* fix gate-resize 2026-11-30 · al colapsar la barra el canvas CSS crece y sin re-medir el render se estira en vertical */
+      if (aRow) aRow.style.display = '';
+      if (wasValid) { $('cbBody').style.display = ''; $('cbChev').textContent = '\u25BE'; $('cbToggle').setAttribute('aria-expanded', 'true'); onResize3D(); }
+    } else if (unlocked) {
+      setGate(false);
+      $('cbSummary').textContent = c.name + ' \u00B7 ' + c.phone + ' \u00B7 ' + window.desProjectTitle();
+      msg.textContent = DL('\u2714 Datos completos \u2014 la dise\u00F1adora est\u00E1 desbloqueada.', '\u2714 Complete \u2014 the designer is unlocked.');
+      msg.className = 'ok';
+      if (aRow) aRow.style.display = 'none';
+      if (!wasValid) { $('cbBody').style.display = 'none'; $('cbChev').textContent = '\u25B8'; $('cbToggle').setAttribute('aria-expanded', 'false'); onResize3D(); }
     } else {
+      gateConfirmed = false;
       setGate(true);
       $('cbSummary').textContent = '';
-      msg.textContent = DL('🔒 Completa la información del cliente para desbloquear la diseñadora.', '🔒 Complete the client information to unlock the designer.');
+      msg.textContent = DL('\uD83D\uDD12 Completa la informaci\u00F3n del cliente para desbloquear la dise\u00F1adora.', '\uD83D\uDD12 Complete the client information to unlock the designer.');
       msg.className = '';
-      if (wasValid) { $('cbBody').style.display = ''; $('cbChev').textContent = '▾'; $('cbToggle').setAttribute('aria-expanded', 'true'); onResize3D(); }   /* fix gate-resize 2026-11-30 · al re-expandir la barra el canvas CSS se encoge: re-medir */
+      if (aRow) aRow.style.display = 'none';
+      if (wasValid) { $('cbBody').style.display = ''; $('cbChev').textContent = '\u25BE'; $('cbToggle').setAttribute('aria-expanded', 'true'); onResize3D(); }
     }
-    wasValid = okAll;
+    wasValid = unlocked;
     return okAll;
   }
+  /* v3.31 · cableado de «Aceptar» y del warning de doble chequeo */
+  (function(){
+    var aBtn = $('cbAccept'), modal = $('cbWarnModal');
+    if (!aBtn || !modal) return;
+    function openWarn(){
+      var c = window.desClient();
+      $('cbWarnTitle').textContent = DL('\u26A0\uFE0F Revisa la informaci\u00F3n del cliente', '\u26A0\uFE0F Double-check the client information');
+      $('cbWarnBody').textContent = DL('Antes de seguir, haz un doble chequeo: con estos datos se generan el estimado y los documentos del cliente. Si algo est\u00E1 mal, pulsa \u00ABRevisar\u00BB y corr\u00EDgelo.', 'Before you continue, double-check: the estimate and the client documents are generated from this information. If anything is off, tap "Review" and fix it.');
+      $('cbWarnData').textContent = [c.name, c.phone, c.email, c.address].filter(Boolean).join(' \u00B7 ');
+      $('cbWarnReview').textContent = DL('Revisar', 'Review');
+      $('cbWarnConfirm').textContent = DL('Confirmar \u2014 todo est\u00E1 correcto', 'Confirm \u2014 everything is correct');
+      modal.style.display = 'flex';
+    }
+    aBtn.addEventListener('click', openWarn);
+    $('cbWarnReview').addEventListener('click', function(){ modal.style.display = 'none'; });
+    $('cbWarnConfirm').addEventListener('click', function(){ modal.style.display = 'none'; gateConfirmed = true; syncGate(); });
+    modal.addEventListener('click', function(e){ if (e.target === modal) modal.style.display = 'none'; });
+    try { syncGate(); } catch (e) {}
+  })();
   F.forEach(function(id){ var e = $(id); if (e) e.addEventListener('input', syncGate); });
   $('cbToggle').addEventListener('click', function(){
     if (!wasValid) { $('cbBody').style.display = ''; return; }
@@ -3813,7 +4471,9 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
       total: Math.round(sel.total * 100) / 100,
       markupPct: (typeof VEND !== 'undefined' ? VEND.markup : 0),
       docsHtml: { client: docClientHTML(), workOrder: docWorkOrderHTML(), detailed: docDetailedHTML() },
-      views: window.__lastViews || null };
+      views: window.__lastViews || null,
+      drawingsHtml: (typeof docDrawingsHTML === 'function') ? docDrawingsHTML() : '',
+      drawingsName: 'drawings-' + docEstNo().toLowerCase() + '.html' };
     if (extra) for (var k in extra) p[k] = extra[k];
     return p;
   }
@@ -4038,6 +4698,318 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   }
   var sr = document.getElementById('sizeRange');
   if (sr) sr.addEventListener('change', function(){ advance(2); });  /* punto 3 · tamaño elegido → paso 3 */
+})();
+</script>
+
+<script>
+/* ================= v3.31 · MÓDULO DE LA RONDA (2026-12-03) =================
+   Punto 2 · sello de versión visible (TOOL_VERSION) — oculto en view/embed.
+   Punto 3a · identidad de vendedor por SESIÓN (login contra el receptor,
+     token en localStorage); sin sesión, el flujo por parámetros URL sigue
+     exactamente como hoy. Si el receptor no responde, la herramienta sigue
+     normal: este módulo JAMÁS bloquea la diseñadora.
+   Punto 3c · anti-caché: si la versión vigente del receptor difiere de
+     TOOL_VERSION, recarga UNA sola vez con ?_v=<versión>.
+   Punto 7 · el panel de compartir queda bloqueado hasta GUARDAR: el estado
+     «guardado» es la firma del diseño archivada en silencio; un intento de
+     compartir sin guardar abre el box «Are you sure this is a final
+     estimate?»; Confirmar archiva y desbloquea; si el diseño cambia, se
+     vuelve a bloquear (mismo patrón que vendRegBtnCheck).
+   Punto 4 (lado diseñadora) · si el enlace trae los datos del customer que
+     eligió el vendedor en su panel (&cliente=&telefono=&email=&direccion=),
+     la puerta llega PRELLENADA: el usuario solo revisa y pulsa «Aceptar».
+     Sin esos parámetros, la puerta funciona exactamente como siempre. */
+(function(){
+  'use strict';
+  window.TOOL_VERSION = 'v3.31';
+  var QS = location.search || '';
+  var IS_VIEW = /[?&]view=1/.test(QS), IS_EMB = /[?&]embed=1/.test(QS);
+  function L(es, en){ try { return (typeof DL === 'function') ? DL(es, en) : ((typeof LANG !== 'undefined' && LANG === 'en') ? en : es); } catch (e) { return es; } }
+  function REC(){ return (typeof VEND_RECEPTOR !== 'undefined' && VEND_RECEPTOR) ? VEND_RECEPTOR : null; }
+  function postJSON(payload, timeoutMs){
+    var url = REC();
+    if (!url || typeof fetch !== 'function') return Promise.resolve(null);
+    var ctrl = null, timer = null;
+    var opts = { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) };
+    try {
+      if (typeof AbortController !== 'undefined') { ctrl = new AbortController(); opts.signal = ctrl.signal; timer = setTimeout(function(){ try { ctrl.abort(); } catch (e) {} }, timeoutMs || 6000); }
+    } catch (e) {}
+    return fetch(url, opts).then(function(r){
+      if (timer) clearTimeout(timer);
+      if (!r || typeof r.json !== 'function') return null;
+      return r.json().catch(function(){ return null; });
+    }).catch(function(){ if (timer) clearTimeout(timer); return null; });
+  }
+
+  /* ---------- punto 2 · sello de versión ---------- */
+  function stamp(){
+    if (IS_VIEW || IS_EMB) return;
+    var hdr = document.querySelector('header');
+    if (!hdr || document.getElementById('toolVerStamp')) return;
+    var sp = document.createElement('span');
+    sp.id = 'toolVerStamp';
+    sp.textContent = ((typeof LANG !== 'undefined' && LANG === 'en') ? 'Designer ' : 'Diseñadora ') + window.TOOL_VERSION;
+    sp.style.cssText = 'align-self:center;font-size:11px;letter-spacing:1.2px;color:#cfe3d8;opacity:.75;white-space:nowrap;margin-left:10px';
+    var lt = document.getElementById('langTop');
+    if (lt && lt.parentNode === hdr) hdr.insertBefore(sp, lt); else hdr.appendChild(sp);
+  }
+
+  /* ---------- punto 3c · anti-caché ---------- */
+  function antiCache(){
+    if (!/^https?:$/.test(location.protocol)) return;
+    postJSON({ type: 'app_version', tool: 'disenador' }, 5000).then(function(r){
+      try {
+        if (!r || !r.ok || !r.version || String(r.version) === window.TOOL_VERSION) return;
+        var k = 'legraVerReload';
+        if (sessionStorage.getItem(k) === String(r.version)) return;
+        sessionStorage.setItem(k, String(r.version));
+        var u = new URL(location.href);
+        u.searchParams.set('_v', String(r.version));
+        location.replace(u.toString());
+      } catch (e) {}
+    });
+  }
+
+  /* ---------- punto 3a · sesión de vendedor ---------- */
+  var TOKEN_KEY = 'legraVendToken';
+  function lsGet(){ try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } }
+  function lsSet(v){ try { localStorage.setItem(TOKEN_KEY, v); } catch (e) {} }
+  function lsDel(){ try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function applySession(nombre, markup){
+    if (typeof VEND === 'undefined' || !nombre) return false;
+    VEND.vendedor = String(nombre);
+    VEND.markup = Math.max(0, Math.min(100, Number(markup) || 0));
+    VEND.activo = true;
+    VEND.viaSesion = true;
+    try { if (typeof PRICES !== 'undefined') PRICES.divisor = 0.52; } catch (e) {}
+    ['btnDocWO', 'btnDocDet'].forEach(function(id){
+      var b = document.getElementById(id);
+      if (b) b.style.display = 'none';
+    });
+    try { if (typeof updateSelbox === 'function') updateSelbox(); } catch (e) {}
+    try { if (typeof vendRegBtnCheck === 'function') vendRegBtnCheck(); } catch (e) {}
+    return true;
+  }
+  function sessionUI(){
+    if (IS_VIEW || IS_EMB) return;
+    var bar = document.getElementById('clientBar');
+    if (!bar || document.getElementById('vendSessionBox')) return;
+    var box = document.createElement('div');
+    box.id = 'vendSessionBox';
+    box.style.cssText = 'background:#0a2e21;color:#eaf3ee;padding:7px 16px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    bar.parentNode.insertBefore(box, bar.nextSibling);
+    function renderForm(msg){
+      box.innerHTML = '';
+      var t = document.createElement('span');
+      t.textContent = '👤 ' + L('Acceso de vendedores', 'Seller sign-in');
+      t.style.cssText = 'font-weight:700;letter-spacing:.3px';
+      var u = document.createElement('input');
+      u.type = 'text'; u.id = 'vsUser'; u.placeholder = L('Usuario', 'Username'); u.autocomplete = 'username';
+      u.style.cssText = 'padding:5px 9px;border-radius:7px;border:1px solid #3f6212;border:1px solid #557;border:1px solid #466;background:#fff;color:#14231a;font-size:13px';
+      var p = document.createElement('input');
+      p.type = 'password'; p.id = 'vsPass'; p.placeholder = L('Clave', 'Password'); p.autocomplete = 'current-password';
+      p.style.cssText = u.style.cssText;
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = L('Entrar', 'Sign in');
+      b.style.cssText = 'padding:6px 14px;border-radius:7px;border:0;background:#d7ac59;color:#14231a;font-weight:700;cursor:pointer;font-size:13px';
+      var m = document.createElement('span');
+      m.id = 'vsMsg'; m.style.cssText = 'opacity:.85;font-size:12.5px';
+      if (msg) m.textContent = msg;
+      b.addEventListener('click', function(){
+        var usuario = (u.value || '').trim(), clave = p.value || '';
+        if (!usuario || !clave) { m.textContent = L('Escribe tu usuario y tu clave.', 'Enter your username and password.'); return; }
+        m.textContent = L('Validando…', 'Checking…');
+        postJSON({ type: 'vendor_session_login', usuario: usuario, clave: clave }, 8000).then(function(r){
+          if (r && r.ok && r.token) {
+            lsSet(String(r.token));
+            if (applySession(r.nombre, r.markup)) { renderChip(); return; }
+            m.textContent = L('No se pudo activar tu sesión. Recarga la página.', 'Your session could not be activated. Reload the page.');
+          } else {
+            m.textContent = L('Usuario o clave incorrectos — o sin conexión. Inténtalo de nuevo.', 'Wrong username or password — or no connection. Try again.');
+          }
+        });
+      });
+      [t, u, p, b, m].forEach(function(el){ box.appendChild(el); });
+    }
+    function renderChip(){
+      box.innerHTML = '';
+      var t = document.createElement('span');
+      t.textContent = '👤 ' + L('Vendedor', 'Seller') + ': ' + (typeof VEND !== 'undefined' ? VEND.vendedor : '') + ' · markup ' + (typeof VEND !== 'undefined' ? VEND.markup : 0) + '%';
+      t.style.cssText = 'font-weight:700';
+      var out = document.createElement('button');
+      out.type = 'button'; out.textContent = L('Cerrar sesión', 'Sign out');
+      out.style.cssText = 'padding:5px 12px;border-radius:7px;border:1px solid #cfe3d8;background:transparent;color:#eaf3ee;cursor:pointer;font-size:12.5px';
+      out.addEventListener('click', function(){ lsDel(); location.reload(); });
+      box.appendChild(t); box.appendChild(out);
+    }
+    if (typeof VEND !== 'undefined' && VEND.activo && !VEND.viaSesion) { box.style.display = 'none'; return; }
+    if (typeof VEND !== 'undefined' && VEND.activo && VEND.viaSesion) { renderChip(); return; }
+    renderForm('');
+    var tok = lsGet();
+    if (tok) {
+      postJSON({ type: 'vendor_session_me', token: tok }, 8000).then(function(r){
+        if (r && r.ok && applySession(r.nombre, r.markup)) renderChip();
+        else if (r && !r.ok) { lsDel(); }
+      });
+    }
+  }
+
+  /* ---------- punto 7 · guardar primero (panel de compartir) ---------- */
+  var savedSig = null;
+  function curSig(){
+    try { if (typeof vendEstSig === 'function') { var s = vendEstSig(); if (s) return 'S:' + s; } } catch (e) {}
+    try {
+      return 'C:' + JSON.stringify([cfg.type, cfg.sizeFt, cfg.island, cfg.islandFt, cfg.stone, cfg.islandStone, cfg.panel, cfg.backsplash, cfg.equip, cfg.models, cfg.storages,
+        (typeof VEND !== 'undefined' ? VEND.markup : 0)]);
+    } catch (e) { return null; }
+  }
+  function markSaved(){ var s = curSig(); if (s) savedSig = s; }
+  function wrapArchive(){
+    if (typeof window.__archiveDocs === 'function' && !window.__archiveDocs.__v331) {
+      var o1 = window.__archiveDocs;
+      var w1 = function(){ var r = o1.apply(this, arguments); markSaved(); return r; };
+      w1.__v331 = true;
+      window.__archiveDocs = w1;
+    }
+    if (typeof window.__archiveDocsChecked === 'function' && !window.__archiveDocsChecked.__v331) {
+      var o2 = window.__archiveDocsChecked;
+      var w2 = function(){ var r = o2.apply(this, arguments); markSaved(); return r; };
+      w2.__v331 = true;
+      window.__archiveDocsChecked = w2;
+    }
+  }
+  function saveBox(onDone){
+    var old = document.getElementById('docSaveBox');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var ov = document.createElement('div');
+    ov.id = 'docSaveBox';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px';
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#fff;color:#14231a;border-radius:14px;max-width:400px;width:100%;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.35);text-align:center';
+    var q = document.createElement('div');
+    q.textContent = 'Are you sure this is a final estimate?';
+    q.style.cssText = 'font-size:18px;font-weight:700;color:#004020;margin-bottom:8px';
+    var sub = document.createElement('p');
+    sub.textContent = L('Antes de compartir hay que guardar el estimado. Al confirmar, el documento se guarda en la carpeta del cliente y las opciones de compartir se desbloquean.',
+      'The estimate must be saved before sharing. When you confirm, the document is saved to the client folder and the sharing options unlock.');
+    sub.style.cssText = 'font-size:13.5px;line-height:1.5;opacity:.85;margin:0 0 16px';
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;justify-content:center';
+    var bCancel = document.createElement('button');
+    bCancel.type = 'button'; bCancel.textContent = L('Cancelar', 'Cancel');
+    bCancel.style.cssText = 'padding:10px 18px;border-radius:9px;border:1px solid #004020;background:#fff;color:#14231a;font-size:14.5px;cursor:pointer';
+    var bOk = document.createElement('button');
+    bOk.type = 'button'; bOk.textContent = L('💾 Sí, guardar', '💾 Yes, save it');
+    bOk.style.cssText = 'padding:10px 18px;border-radius:9px;border:0;background:#004020;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer';
+    function close(){ if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    bCancel.addEventListener('click', close);
+    ov.addEventListener('click', function(e){ if (e.target === ov) close(); });
+    bOk.addEventListener('click', function(){
+      try { if (typeof window.__archiveDocs === 'function') window.__archiveDocs(); } catch (e) {}
+      markSaved();
+      close();
+      try { if (typeof onDone === 'function') onDone(); } catch (e) {}
+    });
+    row.appendChild(bCancel); row.appendChild(bOk);
+    card.appendChild(q); card.appendChild(sub); card.appendChild(row);
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  }
+  function wireSharePanel(panel){
+    if (!panel || panel.__v331wired) return;
+    panel.__v331wired = true;
+    var card = panel.firstChild;
+    if (!card) return;
+    var status = document.createElement('div');
+    status.id = 'docSaveStatus';
+    status.style.cssText = 'font-size:13px;border-radius:9px;padding:8px 11px;margin-bottom:10px';
+    card.insertBefore(status, card.firstChild);
+    function refresh(){
+      var locked = curSig() !== savedSig;
+      if (locked) {
+        status.textContent = '🔒 ' + L('Sin guardar: primero guarda el estimado para compartirlo.', 'Not saved yet: save the estimate first to share it.');
+        status.style.background = '#fdf3e3'; status.style.color = '#7a5200'; status.style.border = '1px solid #d7ac59';
+      } else {
+        status.textContent = '✔ ' + L('Estimado guardado — ya puedes compartirlo.', 'Estimate saved — you can share it now.');
+        status.style.background = '#eef7ee'; status.style.color = '#14532d'; status.style.border = '1px solid #9db89d';
+      }
+      return locked;
+    }
+    refresh();
+    ['docShareView', 'docShareMail', 'docShareWa', 'docSharePrint'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', function(e){
+        if (curSig() === savedSig) return;
+        e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        refresh();
+        saveBox(refresh);
+      }, true);
+    });
+  }
+  function watchSharePanel(){
+    if (typeof MutationObserver === 'undefined') return;
+    var mo = new MutationObserver(function(muts){
+      for (var i = 0; i < muts.length; i++) {
+        for (var j = 0; j < muts[i].addedNodes.length; j++) {
+          var n = muts[i].addedNodes[j];
+          if (n && n.id === 'docSharePanel') wireSharePanel(n);
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true });
+  }
+
+  /* ---------- punto 4 (lado diseñadora) · puerta prellenada desde el panel ---------- */
+  function prefillGate(){
+    if (IS_VIEW || IS_EMB) return;
+    var q;
+    try { q = new URLSearchParams(QS); } catch (e) { return; }
+    var cli = (q.get('cliente') || '').trim();
+    var tel = (q.get('telefono') || '').trim();
+    var mail = (q.get('email') || '').trim();
+    var dir = (q.get('direccion') || '').trim();
+    if (!cli && !tel && !mail && !dir) return;
+    function set(id, v){
+      var e = document.getElementById(id);
+      if (e && v) {
+        e.value = v;
+        try { e.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) {}
+      }
+    }
+    if (cli) {
+      var parts = cli.split(/\s+/);
+      set('client-firstname', parts.shift());
+      if (parts.length) set('client-lastname', parts.join(' '));
+    }
+    set('client-phone', tel);
+    set('client-email', mail);
+    if (dir) {
+      var seg = dir.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+      if (seg.length >= 3) {
+        set('addr-street', seg[0]);
+        set('addr-city', seg[1]);
+        var m = seg.slice(2).join(' ').match(/([A-Za-z]{2})\s+(\d{5})/);
+        if (m) { set('addr-state', m[1].toUpperCase()); set('addr-zip', m[2]); }
+      } else if (seg.length === 2) {
+        set('addr-street', seg[0]);
+        set('addr-city', seg[1]);
+      } else {
+        set('addr-street', dir);
+      }
+    }
+  }
+
+  function init(){
+    stamp();
+    antiCache();
+    prefillGate();
+    sessionUI();
+    wrapArchive();
+    watchSharePanel();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 
