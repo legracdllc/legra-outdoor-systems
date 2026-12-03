@@ -162,12 +162,14 @@ tr:nth-child(even) td{background:#f4f6f1}
 .mailItem{border-bottom:1px dashed #e3ddcf;padding:9px 0;font-size:14px}
 .mailItem .subj{font-weight:700}
 .mailItem .snip{color:var(--muted);font-size:13px;line-height:1.45;margin-top:2px}
+.verSeal{font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">Legra's Outdoor Systems<small data-i18n="brand_sub">PANEL DE GESTIÓN · PROYECTOS</small></div>
   <div style="display:flex;align-items:center;gap:12px">
+    <span class="verSeal" id="panelVerSeal" title="Versión del panel">Panel v3.8</span>
     <div class="langBtns" role="group" aria-label="Idioma / Language"><button type="button" id="lang-es" class="active">ES</button><button type="button" id="lang-en">EN</button></div>
     <a class="btn ghost small" href="https://legra-outdoor-systems.com/" style="text-decoration:none" data-i18n="back_home">&#8592; Volver al inicio</a>
     <div id="userBox" class="hide"><span id="userName"></span></div>
@@ -656,7 +658,31 @@ var mpClienteId = "";   // v3.6: cliente elegido en «Crear un estimado»
 function mpClienteInfo_(){
   var info = document.getElementById("mpClienteInfo"); if (!info) return;
   var c = mpClienteId ? clienteById(mpClienteId) : null;
-  info.textContent = c ? (c.nombre + (c.telefono ? " · " + c.telefono : "") + (c.direccion ? " · " + c.direccion : "")) : "";
+  info.textContent = c ? (c.nombre + (c.telefono ? " · " + c.telefono : "") + (c.email ? " · " + c.email : "") + (c.direccion ? " · " + c.direccion : "")) : "";
+}
+
+/* v3.8 — «Crear un estimado» (Mi portal): el acceso a la
+   diseñadora de cocinas lleva, además del markup y el vendedor
+   de siempre, los datos del cliente elegido en el select
+   (cliente, telefono, email, direccion) para que la puerta de
+   datos de la diseñadora llegue llena y sea solo revisar y
+   Aceptar. Sin cliente elegido, el enlace queda exactamente
+   como antes (markup + vendedor). */
+function mpDisenadoraUrl_(){
+  var url = "https://legra-outdoor-systems.com/disenador-3d-cocinas.html?markup=" + (DATA.markup || 0) + "&vendedor=" + encodeURIComponent(DATA.nombre || "");
+  var c = mpClienteId ? clienteById(mpClienteId) : null;
+  if (c) {
+    if (c.nombre) url += "&cliente=" + encodeURIComponent(c.nombre);
+    if (c.telefono) url += "&telefono=" + encodeURIComponent(c.telefono);
+    if (c.email) url += "&email=" + encodeURIComponent(c.email);
+    if (c.direccion) url += "&direccion=" + encodeURIComponent(c.direccion);
+  }
+  return url;
+}
+function mpRefreshDisenadoraBtn_(){
+  if (!DATA) return;
+  var btn = document.getElementById("mpDisenadoraBtn");
+  if (btn) btn.href = mpDisenadoraUrl_();
 }
 
 function $(id){ return document.getElementById(id); }
@@ -2604,8 +2630,6 @@ function renderMiPortal(){
   ["mpMarkupSel", "d3MarkupSel"].forEach(function(id){
     var s = document.getElementById(id); if (s) s.value = String(DATA.markup || 0);
   });
-  var url = "https://legra-outdoor-systems.com/disenador-3d-cocinas.html?markup=" + (DATA.markup || 0) + "&vendedor=" + encodeURIComponent(DATA.nombre || "");
-  var btn = document.getElementById("mpDisenadoraBtn"); if (btn) btn.href = url;
   var csel = document.getElementById("mpClienteSel");
   if (csel && P2) {
     var prevC = mpClienteId || csel.value;
@@ -2616,6 +2640,7 @@ function renderMiPortal(){
     mpClienteId = csel.value;
     mpClienteInfo_();
   }
+  mpRefreshDisenadoraBtn_();
   var box = document.getElementById("mpProyectos");
   if (box) {
     if (!P2) box.innerHTML = '<p class="muted">' + L("loading") + '</p>';
@@ -2634,7 +2659,7 @@ function renderMiPortal(){
 }
 
 var mpCS = document.getElementById("mpClienteSel");
-if (mpCS) mpCS.addEventListener("change", function(){ mpClienteId = mpCS.value; mpClienteInfo_(); });
+if (mpCS) mpCS.addEventListener("change", function(){ mpClienteId = mpCS.value; mpClienteInfo_(); mpRefreshDisenadoraBtn_(); });
 
 function renderDisenadoras(){
   if (!DATA || DATA.rol === "admin") return;
