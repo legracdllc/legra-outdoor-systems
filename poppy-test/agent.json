@@ -1,9 +1,0 @@
-{
-  "client_id": "https://legra-outdoor-systems.com/poppy-test/agent.json",
-  "client_name": "Poppy validator (test)",
-  "jwks_uri": "https://legra-outdoor-systems.com/poppy-test/jwks.json",
-  "redirect_uris": [
-    "https://legra-outdoor-systems.com/poppy-test/callback"
-  ],
-  "token_endpoint_auth_method": "private_key_jwt"
-}
