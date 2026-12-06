@@ -1,0 +1,47 @@
+{
+  "excluded_tasks": [
+    {
+      "task": "Pay online or pay a deposit online",
+      "alternative": {
+        "instructions": "Legra's Outdoor Systems does not take payments online. Estimates are free. Deposits and payments are arranged directly with the business by phone or WhatsApp at +1 346-213-1203.",
+        "references": [
+          { "type": "web", "url": "https://legra-outdoor-systems.com/" }
+        ]
+      }
+    },
+    {
+      "task": "Create or sign in to a customer account",
+      "alternative": {
+        "instructions": "There are no customer accounts. Anyone can get a free estimate as a guest with the online calculators, or by phone or WhatsApp at +1 346-213-1203."
+      }
+    },
+    {
+      "task": "Book a visit with instant confirmation",
+      "alternative": {
+        "instructions": "Visits are requested together with an estimate and are confirmed personally by the business by phone. Visit windows (Central Time): Monday to Friday after 5:30 PM, Saturday and Sunday 10:00 AM to 2:00 PM.",
+        "references": [
+          { "type": "web", "url": "https://legra-outdoor-systems.com/calculadora-cliente.html" }
+        ]
+      }
+    }
+  ],
+  "skill_index": {
+    "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+    "skills": [
+      {
+        "name": "outdoor-kitchen-quote",
+        "description": "Get a free outdoor kitchen estimate from Legra's Outdoor Systems (Houston/Katy, TX) using the online client calculator, and request the free in-home measurement visit.",
+        "type": "skill-md",
+        "url": "https://legra-outdoor-systems.com/.well-known/poppy/skills/outdoor-kitchen-quote/SKILL.md",
+        "digest": "sha256:59263f0fd22bac23b9e4e1a79bab760953ad3da663b8e993e8d5d2ec6dffa348"
+      },
+      {
+        "name": "metal-fence-quote-and-visit",
+        "description": "Get a free metal fence (Dura-Fence) estimate from Legra's Outdoor Systems (Houston/Katy, TX) using the online client calculator, and request the free in-home measurement visit.",
+        "type": "skill-md",
+        "url": "https://legra-outdoor-systems.com/.well-known/poppy/skills/metal-fence-quote-and-visit/SKILL.md",
+        "digest": "sha256:0d5de33c0f4f0cb12c8e203338476c26e70e9c2efe374f3192cbe67eb7084603"
+      }
+    ]
+  }
+}
