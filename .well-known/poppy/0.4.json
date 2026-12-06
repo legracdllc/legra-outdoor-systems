@@ -1,8 +1,5 @@
 {
   "protocol_version": "0.4",
-  "supported_versions": {
-    "1.0": "https://legra-outdoor-systems.com/.well-known/poppy.json"
-  },
   "organization": {
     "name": "Legra's Outdoor Systems",
     "domain": "legra-outdoor-systems.com"
