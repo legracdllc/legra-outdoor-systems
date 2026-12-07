@@ -3596,9 +3596,20 @@ function docDetailedHTML(){
     return t + '</table>';
   }
   h += linesTable(C.lines, DL('Desglose de costos', 'Cost breakdown'));
+    /* v3.32 · ronda 2026-12-07, punto 2: el desglose separa materiales y
+     mano de obra (hoy juntos en el Subtotal) y muestra la GANANCIA NETA
+     de la empresa = precio base (antes del markup del vendedor) −
+     (materiales + mano de obra + logística). Solo en este expediente
+     interno; el documento del cliente no cambia. Sin tocar precios. */
+  var laborTot = C.days * PRICES.laborPerDay, matTot = C.subtotal - laborTot;
+  var baseTot = (VEND.activo ? calcEstimate() : C.total) - (VEND.activo ? vendGanancia() : 0);
+  var netaTot = baseTot - C.subtotal - C.logistics;
   h += '<table class="lines" style="margin-top:8px">'
+    + '<tr><td>' + DL('Materiales', 'Materials') + '</td><td class="n">' + fmtMoney(matTot) + '</td></tr>'
+    + '<tr><td>' + DL('Mano de obra', 'Labor') + '</td><td class="n">' + fmtMoney(laborTot) + '</td></tr>'
     + '<tr><td>Subtotal</td><td class="n">' + fmtMoney(C.subtotal) + '</td></tr>'
     + '<tr><td>' + DL('Logística ', 'Logistics ') + PRICES.logisticsPct + '%</td><td class="n">' + fmtMoney(C.logistics) + '</td></tr>'
+    + '<tr><td><b>' + DL('Ganancia neta', 'Net profit') + '</b></td><td class="n"><b>' + fmtMoney(netaTot) + '</b></td></tr>'
     + (VEND.activo ? '<tr><td>' + DL('Markup del vendedor (', 'Seller markup (') + (Math.round(VEND.markup * 100) / 100) + '%) — ' + esc(VEND.vendedor) + '</td><td class="n">' + fmtMoney(vendGanancia()) + '</td></tr>' : '')
     + '<tr class="tot"><td>' + DL('TOTAL (= estimado del diseñador)', 'TOTAL (= designer estimate)') + '</td><td class="n">' + fmtMoney(VEND.activo ? calcEstimate() : C.total) + '</td></tr></table>';
   h += linesTable(C.lines.filter(function(x){ return x.po; }), DL('Órdenes de compra', 'Purchase orders'));
@@ -4248,8 +4259,18 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
   window.captureViews3D = function(){
     var cv = $('scene');
     if (!cv || typeof drawFrame !== 'function' || typeof cam === 'undefined') return null;
-    var y0 = cam.yaw, p0 = cam.pitch, out = {};
-    var shots = [['front', 0, 0.16], ['iso', -0.62, 0.52], ['top', -0.62, 1.42]];
+    var y0 = cam.yaw, p0 = cam.pitch, z0 = cam.zoom, out = {};
+    var shots = [['front', 0, 0.48], ['iso', -0.62, 0.52], ['top', -0.62, 1.42]];
+    /* v3.32 · corrección QC (2026-12-07): la frontal se fotografía desde
+       más arriba — pitch 0.48 rad ≈ 27.5°, en la banda de 25–30° de la
+       captura de referencia de Legra — para que la encimera se lea como
+       superficie y no como línea, el fondo tras la cocina sea el césped
+       (sin la cerca ni los árboles) y quede patio amplio en primer
+       plano. Solo cambia el pitch de la frontal dentro de esta función:
+       la distancia la sigue mandando el ajuste de zoom del bucle (a
+       este pitch el encaje vertical fitV queda por debajo de dWant, así
+       que la proporción ≈0.53 del ancho no se mueve), la cámara de la
+       vista en vivo no se toca e iso/top quedan exactamente igual. */
     var hadOffset = false;
     try {
       /* Corrección de capturas (2026-12-03): reconstruir la cocina desde
@@ -4265,11 +4286,37 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
          la cocina va centrada. Se restaura al final con onResize3D(). */
       if (typeof camera !== 'undefined' && camera && camera.view && camera.view.enabled) { camera.clearViewOffset(); camera.updateProjectionMatrix(); hadOffset = true; }
       for (var i = 0; i < shots.length; i++) {
-        cam.yaw = shots[i][1]; cam.pitch = shots[i][2]; drawFrame();
+        cam.yaw = shots[i][1]; cam.pitch = shots[i][2];
+        /* v3.32 · distancia de captura (ronda 2026-12-07, punto 1): en las
+           fotos de los documentos la cocina ocupa ≈55% del ancho del
+           cuadro — la distancia de la captura de referencia de Legra —
+           sin tocar la cámara de la vista en vivo: se ajusta cam.zoom
+           solo durante la captura y se restaura al salir. Nunca acerca
+           más allá del encaje vertical que camDist garantiza para
+           esa vista (fitV, misma fórmula), ni aleja más que el
+           encuadre actual. */
+        cam.zoom = z0;
+        try {
+          if (typeof camera !== 'undefined' && camera && typeof camDist === 'function' && typeof kitchenTopY === 'function' && typeof cfg !== 'undefined' && cfg && cfg.sizeFt) {
+            var hT = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+            var LC = Math.max(cfg.sizeFt || 0, cfg.island ? (cfg.islandFt || 0) : 0);
+            if (hT > 0.05 && LC > 0) {
+              var dNow = camDist();
+              var dWant = (LC / 2) / (0.53 * hT);
+              var vT = Math.tan(camera.fov * Math.PI / 360);
+              var elV = Math.min(Math.abs(cam.pitch), 1.45);
+              var spanV = kitchenTopY() * Math.cos(elV) + (cfg.island ? 8.1 : 2.8) * Math.sin(elV);
+              var fitV = Math.min((spanV / 2 + 0.55) / vT, 34);
+              var dTgt = Math.min(dNow, Math.max(dWant, fitV));
+              if (dTgt > 0 && dTgt < dNow) cam.zoom = z0 * dNow / dTgt;
+            }
+          }
+        } catch (e) {}
+        drawFrame();
         out[shots[i][0]] = cv.toDataURL('image/jpeg', 0.82);
       }
     } catch (e) { out = null; }
-    cam.yaw = y0; cam.pitch = p0;
+    cam.yaw = y0; cam.pitch = p0; cam.zoom = z0;
     try { if (hadOffset && typeof onResize3D === 'function') onResize3D(); else drawFrame(); } catch (e) {}
     if (out) window.__lastViews = out;
     return out;
@@ -4721,7 +4768,7 @@ document.getElementById('vendReg').addEventListener('click', function(e){ if (e.
      Sin esos parámetros, la puerta funciona exactamente como siempre. */
 (function(){
   'use strict';
-  window.TOOL_VERSION = 'v3.31';
+  window.TOOL_VERSION = 'v3.32';
   var QS = location.search || '';
   var IS_VIEW = /[?&]view=1/.test(QS), IS_EMB = /[?&]embed=1/.test(QS);
   function L(es, en){ try { return (typeof DL === 'function') ? DL(es, en) : ((typeof LANG !== 'undefined' && LANG === 'en') ? en : es); } catch (e) { return es; } }
