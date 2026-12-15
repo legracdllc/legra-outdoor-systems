@@ -2573,7 +2573,7 @@ function calcEstimateBase(){
     + (cfg.island ? P.params.esquinero_por_isla + P.params.esquinero_por_storage : 0) + (cfg.equip.fridge.on ? P.params.esquinero_por_fridge : 0);
   cost += esquineros * P.esquinero;
   cost += (q.labor_days + (cfg.island ? P.params.labor_days_island_extra : 0)) * P.laborPerDay;
-  var EQMAP = { sink: [1, 0, 2, 3, 4], outlets: [2, 0, 3, 4] };
+  var EQMAP = { grill: [0, 2], sink: [1, 0, 2, 3, 4], outlets: [2, 0, 3, 4] };
   ['grill', 'cooktop', 'sink', 'fridge', 'outlets'].forEach(function(k){
     if (!cfg.equip[k].on) return;
     var idx = cfg.models[k];
@@ -2727,7 +2727,7 @@ function docItems(){
   return items;
 }
 function equipUnitCost(k){
-  var P = PRICES, EQMAP = { sink: [1, 0, 2, 3, 4], outlets: [2, 0, 3, 4] };
+  var P = PRICES, EQMAP = { grill: [0, 2], sink: [1, 0, 2, 3, 4], outlets: [2, 0, 3, 4] };
   var idx = cfg.models[k];
   if (k === 'faucet') idx = [2, 3][idx];
   else if (EQMAP[k]) idx = EQMAP[k][idx];
