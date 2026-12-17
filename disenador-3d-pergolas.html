@@ -928,7 +928,7 @@ es: {
   wallFront: 'Pared del frente', wallBack: 'Pared de atrás', wallLeft: 'Pared izquierda', wallRight: 'Pared derecha',
   wallTypeLbl: 'Tipo de pared', wallColorLbl: 'Color del panel',
   wtNone: 'Sin pared', wtSolid: 'Panel sólido', wtWpcV: 'Slats WPC verticales', wtWpcH: 'Slats WPC horizontales', wtLouv: 'Louvered (persiana)', wtTv: 'TV wall',
-  wcTeak: 'Teak', wcWalnut: 'Walnut', wcCedar: 'Cedro', wcCharcoal: 'Charcoal', wcSilver: 'Gris plata', wcWhite: 'Blanco',
+  wcBlack: 'Negro', wcWalnut: 'Walnut', wcTeak: 'Teak', wcDarkGrey: 'Gris oscuro', wcWhite: 'Blanco',
   s6t: 'Luces',
   s6sub: 'Luces empotradas en el soffit y la tira LED perimetral que se ve en las fotos premium.',
   lblLights: 'Luces empotradas (pot lights)',
@@ -1001,7 +1001,7 @@ en: {
   wallFront: 'Front wall', wallBack: 'Back wall', wallLeft: 'Left wall', wallRight: 'Right wall',
   wallTypeLbl: 'Wall type', wallColorLbl: 'Panel color',
   wtNone: 'No wall', wtSolid: 'Solid panel', wtWpcV: 'WPC vertical slats', wtWpcH: 'WPC horizontal slats', wtLouv: 'Louvered', wtTv: 'TV wall',
-  wcTeak: 'Teak', wcWalnut: 'Walnut', wcCedar: 'Cedar', wcCharcoal: 'Charcoal', wcSilver: 'Silver Gray', wcWhite: 'White',
+  wcBlack: 'Black', wcWalnut: 'Walnut', wcTeak: 'Teak', wcDarkGrey: 'Dark Grey', wcWhite: 'White',
   s6t: 'Lights',
   s6sub: 'Recessed pot lights in the soffit and the perimeter LED strip seen in the premium photos.',
   lblLights: 'Recessed lights (pot lights)',
@@ -1048,11 +1048,14 @@ function money(n){ return '$' + n.toLocaleString('en-US', { minimumFractionDigit
 
 var ROOF_HEX = { white:'#F2F0EB', black:'#17181A', bronze:'#6E5638', brownoak:'#7A5230', cedarwood:'#A87F57', spanishwood:'#8A6844', mogano:'#5A3824', goldenoak:'#AE7F45' };
 var COL_HEX  = { black:'#1b1b1e', white:'#f2f0ea', bronze:'#6e5136', sandstone:'#d3bd93', gray:'#7c8288' };
-var WALL_HEX = { teak:'#b0824f', walnut:'#5f4128', cedar:'#c49a68', charcoal:'#26262a', silver:'#b9bec4', white:'#f2f0ea' };
+var WALL_HEX = { black:'#292a2c', walnut:'#3f362e', teak:'#704e2b', darkgrey:'#40403e', white:'#dde2e8' };   /* 2026-12-17 · los 5 colores del multi-liston, hex de los swatches */
 var WALL_TYPES = ['none','solid','wpcvertical','wpchorizontal','louvered','tv'];
 var WALL_TKEY = { none:'wtNone', solid:'wtSolid', wpcvertical:'wtWpcV', wpchorizontal:'wtWpcH', louvered:'wtLouv', tv:'wtTv' };
-var WALL_COLORS = ['teak','walnut','cedar','charcoal','silver','white'];
-var WALL_CKEY = { teak:'wcTeak', walnut:'wcWalnut', cedar:'wcCedar', charcoal:'wcCharcoal', silver:'wcSilver', white:'wcWhite' };
+var WALL_COLORS = ['black','walnut','teak','darkgrey','white'];
+/* configs guardadas con las claves viejas */
+var WALL_COLOR_MIG = { cedar:'teak', charcoal:'black', silver:'darkgrey' };
+function normWallColor(c){ c = WALL_COLOR_MIG[c] || c; return WALL_COLORS.indexOf(c) >= 0 ? c : 'walnut'; }
+var WALL_CKEY = { black:'wcBlack', walnut:'wcWalnut', teak:'wcTeak', darkgrey:'wcDarkGrey', white:'wcWhite' };
 var SIDES = ['front','back','left','right'];
 var SIDE_TKEY = { front:'wallFront', back:'wallBack', left:'wallLeft', right:'wallRight' };
 var TYPE_TKEY = { freestanding:'tyFree', attached:'tyAtt', cantilever:'tyCant' };
@@ -1320,7 +1323,7 @@ window.PERGOLA_API = {
     });
     if (p.walls){
       ['front','back','left','right'].forEach(function(side){
-        if (p.walls[side]){ if (p.walls[side].type !== undefined) S.walls[side].type = p.walls[side].type; if (p.walls[side].color !== undefined) S.walls[side].color = p.walls[side].color; }
+        if (p.walls[side]){ if (p.walls[side].type !== undefined) S.walls[side].type = p.walls[side].type; if (p.walls[side].color !== undefined) S.walls[side].color = normWallColor(p.walls[side].color); }
       });
     }
     syncUI(); update();
@@ -1360,7 +1363,7 @@ var S = API.getState();
 var ROOF_HEX = { white:'#F2F0EB', black:'#17181A', bronze:'#6E5638', brownoak:'#7A5230', cedarwood:'#A87F57', spanishwood:'#8A6844', mogano:'#5A3824', goldenoak:'#AE7F45' };
 var ROOF_WOOD = { brownoak:1, cedarwood:1, spanishwood:1, mogano:1, goldenoak:1 };
 var COL_HEX  = { black:'#1b1b1e', white:'#f2f0ea', bronze:'#6e5136', sandstone:'#d3bd93', gray:'#7c8288' };
-var WALL_HEX = { teak:'#b0824f', walnut:'#5f4128', cedar:'#c49a68', charcoal:'#26262a', silver:'#b9bec4', white:'#f2f0ea' };
+var WALL_HEX = { black:'#292a2c', walnut:'#3f362e', teak:'#704e2b', darkgrey:'#40403e', white:'#dde2e8' };   /* 2026-12-17 · los 5 colores del multi-liston, hex de los swatches */
 function num(v){ v = parseFloat(v); return (isNaN(v) || v < 0) ? 0 : v; }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 
@@ -1952,8 +1955,8 @@ function buildPergola(){
   }
   function buildWall(side){
     var w = S.walls[side]; if (!w || w.type === 'none') return;
-    var mat = new THREE.MeshStandardMaterial({ map: slatTex, color: srgb(WALL_HEX[w.color] || '#5f4128'), roughness: 0.72, metalness: 0.05 });
-    var solidMat = new THREE.MeshStandardMaterial({ map: sidingTex, color: srgb(WALL_HEX[w.color] || '#5f4128'), roughness: 0.8, metalness: 0.02, side: THREE.DoubleSide });
+    var mat = new THREE.MeshStandardMaterial({ map: slatTex, color: srgb(WALL_HEX[w.color] || '#3f362e'), roughness: 0.72, metalness: 0.05 });
+    var solidMat = new THREE.MeshStandardMaterial({ map: sidingTex, color: srgb(WALL_HEX[w.color] || '#3f362e'), roughness: 0.8, metalness: 0.02, side: THREE.DoubleSide });
     var isFB = (side === 'front' || side === 'back');
     var len = (isFB ? W : L) - 0.8;
     var fixed = isFB ? ((side === 'front' ? 1 : -1) * (L / 2 - 0.5)) : ((side === 'left' ? -1 : 1) * (W / 2 - 0.5));
